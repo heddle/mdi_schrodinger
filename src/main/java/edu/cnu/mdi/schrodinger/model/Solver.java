@@ -30,10 +30,14 @@ public final class Solver {
                 top = bottom + step;
             }
         }
-        int count = Math.min(most, countBelow(v, top));
+        return energies(v, 0, Math.min(most, countBelow(v, top)), bottom, top);
+    }
+
+    /** The energies from one number up to another, counting from 0, which must all lie between two values. */
+    static List<Double> energies(Potential v, int first, int end, double bottom, double top) {
         List<Double> energies = new ArrayList<>();
         double from = bottom;
-        for (int n = 0; n < count; n++) {
+        for (int n = first; n < end; n++) {
             double low = from;
             double high = top;
             while (true) {

@@ -34,7 +34,8 @@ public record Potential(Units units, double mass, boolean leftWall, boolean righ
     public Potential {
         Objects.requireNonNull(units, "units");
         int n = edges.size();
-        require(n >= 1 && n <= MAX_EDGES, "There must be from 1 to " + MAX_EDGES + " edges.");
+        // Two more than anyone can add, for the far walls that a wave packet needs.
+        require(n >= 1 && n <= MAX_EDGES + 2, "There must be from 1 to " + MAX_EDGES + " edges.");
         require(levels.size() == n + 1, "There must be one more level than there are edges.");
         require(deltas.size() == n, "There must be as many deltas as edges.");
         require(!(leftWall && rightWall && n == 1), "Two walls need two edges.");
@@ -209,6 +210,7 @@ public record Potential(Units units, double mass, boolean leftWall, boolean righ
     /** Adds an edge at x. The potential is the same on both sides of it until one is changed. */
     public Potential withNewEdge(double x) {
         int region = regionAt(x);
+        require(size() < MAX_EDGES, "There can be at most " + MAX_EDGES + " edges.");
         require(level(region) != Double.POSITIVE_INFINITY, "An edge cannot go behind a wall.");
         List<Double> e = new ArrayList<>(edges);
         List<Double> v = new ArrayList<>(levels);

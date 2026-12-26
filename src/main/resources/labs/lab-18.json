@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "title": "A packet meets a barrier",
+  "notes": "The barrier of lab 11, with a packet of half its height. Play it, then drag the green line back to where the packet meets the barrier. What are the ripples? At the end, compare the share on the right with what Scattering says. Try other energies by dragging the green line in the main view. Has the electron been split in two?",
+  "units": "ELECTRON",
+  "mass": 1.0,
+  "leftWall": false,
+  "rightWall": false,
+  "edges": [
+    0.0,
+    0.4
+  ],
+  "levels": [
+    0.0,
+    1.0,
+    0.0
+  ],
+  "deltas": [
+    0.0,
+    0.0
+  ],
+  "energy": 0.5,
+  "packet": {}
+}

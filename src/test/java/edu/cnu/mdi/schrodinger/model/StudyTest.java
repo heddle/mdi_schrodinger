@@ -180,7 +180,7 @@ class StudyTest {
 
     @Test
     void theScatteringLabsStartWithAWaveComingIn() throws IOException {
-        for (int i = 11; i <= Study.LABS; i++) {
+        for (int i = 11; i <= 16; i++) {
             Study lab = Study.lab(i);
             assertEquals(0, lab.level());
             assertTrue(Beam.canEnter(lab.potential(), lab.energy(), lab.fromRight()));
@@ -252,5 +252,86 @@ class StudyTest {
         // The fourth well is region 8: free space, then barriers and wells in turn.
         assertEquals(0.0, six.level(8));
         assertTrue(peaks(six.withLevel(8, 2), 5, 0.05).isEmpty());
+    }
+
+    private static Motion packet(Study lab, Start start) {
+        double energy = lab.level() > 0 ? levels(lab.potential()).get(lab.level() - 1) : lab.energy();
+        return Motion.packet(lab.potential(), energy, lab.fromRight(), start);
+    }
+
+    @Test
+    void theMovingLabsSayHowTheyStart() throws IOException {
+        for (int i = 1; i <= Study.LABS; i++) {
+            assertEquals(i > 16, Study.lab(i).packet() != null);
+        }
+        Study changed = Study.lab(1).withPacket(new Start(0.5, null, false));
+        assertEquals(changed, Study.fromJson(changed.toJson()));
+        assertThrows(IOException.class, () -> Study.fromJson(changed.toJson().replace("\"center\": 0.5", "\"width\": -1")));
+    }
+
+    @Test
+    void lab17ANarrowPacketSpreadsFaster() {
+        Study lab = Study.lab(17);
+        Motion wide = packet(lab, lab.packet());
+        assertEquals(5.93, wide.at(10).mean() - wide.at(0).mean(), 0.02);
+        Motion narrow = packet(lab, lab.packet().withWidth(0.4));
+        assertTrue(wide.at(10).sigma() / wide.at(0).sigma() < 1.1);
+        assertTrue(narrow.at(10).sigma() / narrow.at(0).sigma() > 3);
+    }
+
+    @Test
+    void lab18TheShareOnTheRightIsWhatScatteringSays() {
+        Study lab = Study.lab(18);
+        assertEquals(Study.lab(11).potential(), lab.potential());
+        Motion motion = packet(lab, lab.packet());
+        assertEquals(motion.expectedThrough(), motion.at(motion.duration()).right(), 1e-3);
+        assertEquals(through(lab.potential(), 0.5), motion.expectedThrough(), 0.01);
+    }
+
+    @Test
+    void lab19SomeOfItIsCaught() {
+        Study lab = Study.lab(19);
+        assertEquals(Study.lab(15).potential(), lab.potential());
+        Motion motion = packet(lab, lab.packet());
+        assertTrue(motion.at(22.5).inside() > 0.3);
+        // It leaks out by the same factor in equal times.
+        double factor = motion.at(45).inside() / motion.at(35).inside();
+        assertEquals(factor, motion.at(55).inside() / motion.at(45).inside(), 0.03);
+        assertTrue(factor < 0.5);
+        Motion wide = packet(lab, lab.packet().withWidth(8.0));
+        assertTrue(wide.expectedThrough() > motion.expectedThrough() + 0.2);
+    }
+
+    @Test
+    void lab20TheSwingFollowsTheGap() {
+        Study lab = Study.lab(20);
+        List<Double> levels = levels(lab.potential());
+        Motion motion = Motion.mix(lab.potential(), 1, levels);
+        assertEquals(4.136 / (levels.get(1) - levels.get(0)), motion.pace(), 1e-3);
+        assertTrue(Motion.mix(lab.potential(), 2, levels).pace() < motion.pace());
+    }
+
+    @Test
+    void lab21ItChangesWells() {
+        Potential v = Study.lab(21).potential();
+        Motion motion = Motion.mix(v, 1, levels(v));
+        assertTrue(motion.at(0).mean() < -0.5);
+        assertTrue(motion.at(motion.pace() / 2).mean() > 0.5);
+        assertTrue(levels(v).get(1) < 0.1 * v.level(2));
+        Potential thin = v.withEdge(1, -0.1).withEdge(2, 0.1);
+        assertTrue(Motion.mix(thin, 1, levels(thin)).pace() < motion.pace() / 3);
+        assertTrue(Motion.mix(v, 3, levels(v)).pace() < motion.pace() / 3);
+    }
+
+    @Test
+    void lab22ThePacketComesBack() {
+        Study lab = Study.lab(22);
+        Motion motion = packet(lab, lab.packet());
+        assertEquals(4.1357 / levels(lab.potential()).get(0), 11.0, 0.01);
+        assertTrue(motion.duration() > 11);
+        assertTrue(motion.at(2).sigma() > 0.2);
+        assertEquals(0.05, motion.at(11.0).sigma(), 0.01);
+        assertEquals(0.3, motion.at(11.0).mean(), 0.05);
+        assertEquals(0.7, motion.at(5.5).mean(), 0.05);
     }
 }

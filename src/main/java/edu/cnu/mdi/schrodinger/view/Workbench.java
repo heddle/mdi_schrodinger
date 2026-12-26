@@ -11,6 +11,7 @@ import edu.cnu.mdi.schrodinger.model.Beam;
 import edu.cnu.mdi.schrodinger.model.Potential;
 import edu.cnu.mdi.schrodinger.model.Solution;
 import edu.cnu.mdi.schrodinger.model.Solver;
+import edu.cnu.mdi.schrodinger.model.Start;
 import edu.cnu.mdi.schrodinger.model.Study;
 import edu.cnu.mdi.schrodinger.model.Wave;
 
@@ -108,7 +109,8 @@ final class Workbench {
             double fits = v.kinetic() * Math.pow(Math.PI / v.span(), 2);
             scale = Math.max(scale, scale > 0 ? Math.min(fits, 10 * scale) : fits);
         }
-        return v.threshold() + 2 * (scale > 0 ? scale : v.kinetic());
+        // With nothing in the way no energy stands out, so any handy range will do.
+        return v.threshold() + 2 * (scale > 0 ? scale : 10 * v.kinetic());
     }
 
     boolean dragging() {
@@ -157,6 +159,18 @@ final class Workbench {
             look();
             changed();
         }
+    }
+
+    /** Chooses how a moving wave starts. */
+    void startPacket(Start start) {
+        if (!start.equals(start())) {
+            study = study.withPacket(start);
+            changed();
+        }
+    }
+
+    Start start() {
+        return study.packet() == null ? Start.AUTOMATIC : study.packet();
     }
 
     void nearestLevel() {

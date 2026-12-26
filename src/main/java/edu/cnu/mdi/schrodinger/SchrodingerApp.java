@@ -8,18 +8,20 @@ import edu.cnu.mdi.app.BaseMDIApplication;
 import edu.cnu.mdi.desktop.Desktop;
 import edu.cnu.mdi.schrodinger.view.AveragesView;
 import edu.cnu.mdi.schrodinger.view.EdgeView;
+import edu.cnu.mdi.schrodinger.view.PacketView;
 import edu.cnu.mdi.schrodinger.view.ScatteringView;
 import edu.cnu.mdi.schrodinger.view.WellView;
 import edu.cnu.mdi.ui.menu.MenuManager;
 import edu.cnu.mdi.util.PropertyUtils;
 
-/** MDI Schrodinger: bound states and scattering for wells, barriers and delta functions in one dimension. */
+/** MDI Schrodinger: bound states, scattering and moving waves for wells, barriers and delta functions in one dimension. */
 public final class SchrodingerApp extends BaseMDIApplication {
 
     private WellView well;
     private EdgeView edge;
     private AveragesView averages;
     private ScatteringView scattering;
+    private PacketView packet;
 
     public SchrodingerApp(Object... keyVals) {
         super(keyVals);
@@ -31,6 +33,7 @@ public final class SchrodingerApp extends BaseMDIApplication {
         edge = well.createEdgeView();
         averages = well.createAveragesView();
         scattering = well.createScatteringView();
+        packet = well.createPacketView();
         JMenu file = MenuManager.getInstance().getFileMenu();
         int place = 0;
         for (JMenuItem item : well.fileItems()) {
@@ -42,7 +45,7 @@ public final class SchrodingerApp extends BaseMDIApplication {
         SwingUtilities.invokeLater(() -> SwingUtilities.invokeLater(this::arrange));
     }
 
-    /** The main view on the left. Beside it are the two for bound states, with the one for scattering behind them. */
+    /** The main view on the left. Beside it are the two for bound states, with those for scattering and moving waves behind them. */
     private void arrange() {
         int width = Desktop.getInstance().getWidth();
         int height = Desktop.getInstance().getHeight();
@@ -52,6 +55,8 @@ public final class SchrodingerApp extends BaseMDIApplication {
         edge.setBounds(split, 0, width - split, half);
         averages.setBounds(split, half, width - split, height - half);
         scattering.setBounds(split, 0, width - split, height);
+        packet.setBounds(split, 0, width - split, height);
+        scattering.toFront();
         edge.toFront();
         averages.toFront();
         well.toFront();

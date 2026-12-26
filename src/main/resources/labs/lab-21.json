@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "title": "Tunneling back and forth",
+  "notes": "The two wells of lab 8. Mixing levels 1 and 2 puts the electron in the left well, with far too little energy to get over the barrier. When is it on the right? Now make the barrier thinner, or choose level 3 to mix levels 3 and 4. What happens to the time, and to the gap between the two levels?",
+  "units": "ELECTRON",
+  "mass": 1.0,
+  "leftWall": false,
+  "rightWall": false,
+  "edges": [
+    -1.0,
+    -0.2,
+    0.2,
+    1.0
+  ],
+  "levels": [
+    5.0,
+    0.0,
+    5.0,
+    0.0,
+    5.0
+  ],
+  "deltas": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ],
+  "level": 1,
+  "packet": {
+    "mix": true
+  }
+}

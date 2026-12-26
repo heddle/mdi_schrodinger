@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "title": "It takes two levels to move",
+  "notes": "In one level nothing moves. Here levels 1 and 2 are mixed, half each. How long does one swing back and forth take? Compare it with h divided by the difference of the two energies, where h is 4.136 eV·fs. Then choose level 2 in the main view, to mix levels 2 and 3. Is that faster?",
+  "units": "ELECTRON",
+  "mass": 1.0,
+  "leftWall": true,
+  "rightWall": true,
+  "edges": [
+    0.0,
+    1.0
+  ],
+  "levels": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "deltas": [
+    0.0,
+    0.0
+  ],
+  "level": 1,
+  "packet": {
+    "mix": true
+  }
+}

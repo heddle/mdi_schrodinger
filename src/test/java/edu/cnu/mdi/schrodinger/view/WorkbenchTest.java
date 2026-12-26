@@ -103,13 +103,22 @@ class WorkbenchTest {
 
     @Test
     void theScatteringViewSaysWhatHappens() {
-        for (int i = 11; i <= Study.LABS; i++) {
+        for (int i = 11; i <= 16; i++) {
             bench.open("Open Lab", Study.lab(i));
             String text = ScatteringView.verdict(bench.potential(), bench.beam());
             assertTrue(text.contains("A classical particle") || text.contains("classical particle could not"), text);
         }
         assertEquals("1.000e\u221205", ScatteringView.share(1e-5));
         assertEquals("0.0000", ScatteringView.share(0));
+    }
+
+    @Test
+    void everyLabOpensAtTheEnergyItAsksFor() {
+        for (int i = 1; i <= Study.LABS; i++) {
+            Study lab = Study.lab(i);
+            bench.open("Open Lab", lab);
+            assertEquals(lab, bench.study(), "lab " + i);
+        }
     }
 
     @Test

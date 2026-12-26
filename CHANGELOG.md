@@ -13,4 +13,5 @@ First version.
 - Dragging edges, steps and the energy with the mouse, with undo and redo.
 - Scattering: waves from either side, transmission and reflection against energy
   with every resonance found, and zooming in on them.
-- Sixteen labs, and saving potentials as JSON.
+- Wave packets and mixes of two levels that move in time, forward and back.
+- 22 labs, and saving potentials as JSON.

@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "title": "A packet spreads as it goes",
+  "notes": "Nothing is in the way here. Press Play and watch σx beside the mean position. How far does the packet go in 10 fs? Compare that with √(2E/m), about 0.6 nm per fs at 1 eV. Then start with a width of 0.4 nm. Why does a narrow packet spread faster? Tick Real and imaginary parts and drag the green line slowly: do the ripples keep up with the packet?",
+  "units": "ELECTRON",
+  "mass": 1.0,
+  "leftWall": false,
+  "rightWall": false,
+  "edges": [
+    0.0
+  ],
+  "levels": [
+    0.0,
+    0.0
+  ],
+  "deltas": [
+    0.0
+  ],
+  "energy": 1.0,
+  "packet": {}
+}

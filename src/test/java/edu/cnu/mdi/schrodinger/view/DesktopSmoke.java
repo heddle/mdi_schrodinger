@@ -15,7 +15,11 @@ import javax.swing.SwingUtilities;
 
 import edu.cnu.mdi.desktop.Desktop;
 import edu.cnu.mdi.schrodinger.SchrodingerApp;
+import edu.cnu.mdi.schrodinger.model.Motion;
+import edu.cnu.mdi.schrodinger.model.Potential;
+import edu.cnu.mdi.schrodinger.model.Start;
 import edu.cnu.mdi.schrodinger.model.Study;
+import edu.cnu.mdi.schrodinger.model.Units;
 import edu.cnu.mdi.util.PropertyUtils;
 
 /** Explicit desktop check; needs a display. Uses mouse events and saves screenshots in target/. */
@@ -26,6 +30,7 @@ public final class DesktopSmoke {
     private static EdgeView edge;
     private static AveragesView averages;
     private static ScatteringView scattering;
+    private static PacketView packet;
 
     public static void main(String[] args) {
         // The window toolkit can keep the process alive, so always exit explicitly.
@@ -52,6 +57,8 @@ public final class DesktopSmoke {
                     averages = found;
                 } else if (frame instanceof ScatteringView found) {
                     scattering = found;
+                } else if (frame instanceof PacketView found) {
+                    packet = found;
                 }
             }
         });
@@ -59,6 +66,10 @@ public final class DesktopSmoke {
         for (int i = 1; i <= Study.LABS; i++) {
             Study lab = Study.lab(i);
             edt(() -> view.open("Open Lab", lab));
+            if (i > 16) {
+                checkMoving(i);
+                continue;
+            }
             screenshot("lab-" + i);
             if (i > 10) {
                 checkScattering(i);
@@ -115,9 +126,12 @@ public final class DesktopSmoke {
         screenshot("legend-dragged");
         check(legend().x == legend.x + way && legend().y == legend.y + 30, "the legend moved to " + legend());
         for (Info info : new Info[] { new WellViewInfo(), new EdgeViewInfo(), new AveragesViewInfo(),
-                new ScatteringViewInfo() }) {
+                new ScatteringViewInfo(), new PacketViewInfo() }) {
             check(info.getAsHTML().length() > 500, "information");
         }
+        oddPackets();
+        edt(() -> view.open("Open Lab", Study.lab(18)));
+        edt(packet::workOut);
         edt(() -> app.setSize(1024, 640));
         settle();
         screenshot("small");
@@ -165,6 +179,82 @@ public final class DesktopSmoke {
             edt(() -> scattering.side.setSelectedIndex(1));
             check(bench.beam().fromRight(), "from the right");
             screenshot("from-right");
+        }
+    }
+
+    private static void checkMoving(int lab) throws Exception {
+        Workbench bench = view.bench();
+        edt(packet::workOut);
+        Motion motion = packet.motion();
+        check(motion != null && packet.time() == 0, "a wave at rest at the start, lab " + lab);
+        check(packet.kind.getSelectedIndex() == (lab == 20 || lab == 21 ? 1 : 0), "how lab " + lab + " starts");
+        check(packet.history.names().size() == (lab == 17 ? 2 : lab < 20 ? 3 : 0), "legend " + packet.history.names());
+        double middle = lab == 18 ? 0.25 : lab == 19 ? 0.4 : lab == 22 ? 5.5 / motion.duration() : 0.2;
+        edt(() -> packet.goTo(middle * motion.duration()));
+        screenshot("lab-" + lab);
+        if (lab == 17) {
+            edt(() -> packet.width.setText("0.4"));
+            edt(() -> packet.width.postActionEvent());
+            edt(packet::workOut);
+            check(packet.motion().width() == 0.4, "typed a width");
+            edt(() -> packet.width.setText("wide"));
+            edt(() -> packet.width.postActionEvent());
+            check(packet.message.getText().contains("not a number"), "a reason is given");
+            edt(() -> packet.automatic.doClick());
+            edt(packet::workOut);
+            check(packet.motion().width() == motion.width(), "automatic again");
+        }
+        if (lab == 18) {
+            edt(() -> packet.parts.doClick());
+            screenshot("parts");
+            edt(() -> packet.parts.doClick());
+            edt(() -> packet.rewind.doClick());
+            edt(() -> packet.play.doClick());
+            Thread.sleep(700);
+            edt(() -> packet.play.doClick());
+            double reached = packet.time();
+            double expected = 0.7 * motion.pace() / 4;
+            check(reached > 0.4 * expected && reached < 2 * expected, "played to " + reached + ", not " + expected);
+            Thread.sleep(150);
+            check(packet.time() == reached, "it stays paused");
+            // Drag the line in the lower plot, then click in the upper one.
+            WavePlot history = packet.history;
+            int y = history.getHeight() / 2;
+            drag(history, (int) history.screenX(20), y, (int) (history.screenX(70) - history.screenX(20)), 0);
+            check(Math.abs(packet.time() - 70) < 1, "dragged to " + packet.time());
+            int x = (int) packet.plot.screenX(12);
+            edt(() -> send(packet.plot, MouseEvent.MOUSE_CLICKED, x, packet.plot.getHeight() / 2));
+            // This one waits for the view to notice by itself.
+            Thread.sleep(500);
+            settle();
+            check(Math.abs(packet.motion().center() - 12) < 0.2, "started at " + packet.motion().center());
+            check(packet.motion().at(20).mean() < 9, "it moves toward the barrier");
+            edt(() -> packet.side.setSelectedIndex(1));
+            edt(packet::workOut);
+            check(bench.study().fromRight() && packet.motion().center() > 1, "from the right");
+        }
+    }
+
+    /** Whatever is typed, there must be a wave or a reason. */
+    private static void oddPackets() throws Exception {
+        Workbench bench = view.bench();
+        java.util.Random random = new java.util.Random(6);
+        for (int i = 0; i < 40; i++) {
+            double size = Math.pow(10, random.nextInt(5) - 2);
+            double high = Math.pow(10, random.nextInt(5) - 2);
+            Potential v = new Potential(Units.values()[i % 2], 1, random.nextBoolean(), random.nextBoolean(),
+                    java.util.List.of(0.0, size), java.util.List.of(high * random.nextDouble(), -high, high),
+                    java.util.List.of(0.0, i % 3 == 0 ? -high * size : 0.0));
+            Start start = new Start(i % 4 == 0 ? (Double) (size * (3 * random.nextDouble() - 1)) : null, null, i % 5 == 0);
+            edt(() -> bench.open("Open", new Study("", "", v, random.nextInt(3), high, random.nextBoolean(), start)));
+            edt(packet::workOut);
+            edt(() -> {
+                check(packet.motion() != null || packet.message.getText().length() > 40, "a wave or a reason, " + v);
+                if (packet.motion() != null) {
+                    packet.goTo(packet.motion().duration());
+                    check(packet.plot.getWorld().height > 0 && packet.history.getWorld().height > 0, "axes, " + v);
+                }
+            });
         }
     }
 

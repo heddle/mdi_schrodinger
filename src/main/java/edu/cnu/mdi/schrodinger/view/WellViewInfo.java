@@ -15,7 +15,7 @@ final class WellViewInfo extends Info {
                 "Nearest level jumps to the closest level.",
                 "Go above V on the left or the right, and the particle is no longer held. It is then a wave that comes in "
                         + "from far away, in green with its imaginary part in gray. Scattering shows how much gets "
-                        + "through.");
+                        + "through, and Wave Packet lets it move.");
         section("Change the potential",
                 "In the top plot, drag an edge sideways or a flat stretch up and down.",
                 "In the tables, double-click a value to change it. Every edge can have a delta function of strength "

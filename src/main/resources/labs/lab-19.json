@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "title": "Caught between two barriers",
+  "notes": "The two barriers of lab 15, with a packet at the third resonance. Some of it is caught, bounces between them, and leaks out on both sides. By how much does the share inside drop in each 10 fs once the rest has gone? Then make the packet 8 nm wide. Why does more get through now? Think of its spread in energy.",
+  "units": "ELECTRON",
+  "mass": 1.0,
+  "leftWall": false,
+  "rightWall": false,
+  "edges": [
+    -0.7,
+    -0.5,
+    0.5,
+    0.7
+  ],
+  "levels": [
+    0.0,
+    5.0,
+    0.0,
+    5.0,
+    0.0
+  ],
+  "deltas": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ],
+  "energy": 2.375,
+  "packet": {
+    "width": 3.0
+  }
+}

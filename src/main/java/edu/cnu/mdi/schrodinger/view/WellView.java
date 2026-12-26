@@ -50,6 +50,7 @@ public final class WellView extends BaseView {
     private EdgeView edgeView;
     private AveragesView averagesView;
     private ScatteringView scatteringView;
+    private PacketView packetView;
 
     public WellView() {
         super(PropertyUtils.TITLE, "Potential and Wavefunction",
@@ -154,6 +155,12 @@ public final class WellView extends BaseView {
         return scatteringView;
     }
 
+    /** The view of moving waves. It follows this one. */
+    public PacketView createPacketView() {
+        packetView = new PacketView(bench);
+        return packetView;
+    }
+
     /** Opens a study and brings up the views that go with it. */
     void open(String name, Study study) {
         bench.open(name, study);
@@ -161,7 +168,9 @@ public final class WellView extends BaseView {
             scatteringView.showAll();
         }
         List<BaseView> wanted = new ArrayList<>();
-        if (bench.beam() != null) {
+        if (study.packet() != null) {
+            wanted.add(packetView);
+        } else if (bench.beam() != null) {
             wanted.add(scatteringView);
         } else {
             wanted.add(edgeView);

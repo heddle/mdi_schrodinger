@@ -22,11 +22,13 @@ import com.google.gson.JsonParseException;
  * @param level     the level shown, counting from 1, or 0 to show a trial energy
  * @param energy    the energy tried, used if the level is 0. Above the threshold it is a wave coming in.
  * @param fromRight whether such a wave comes in from the right, if it can
+ * @param packet    how a moving wave starts, or null if that is not what the study is about
  */
-public record Study(String title, String notes, Potential potential, int level, double energy, boolean fromRight) {
+public record Study(String title, String notes, Potential potential, int level, double energy, boolean fromRight,
+        Start packet) {
 
     public static final int VERSION = 1;
-    public static final int LABS = 16;
+    public static final int LABS = 22;
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 
@@ -43,20 +45,24 @@ public record Study(String title, String notes, Potential potential, int level, 
     }
 
     public Study(String title, String notes, Potential potential, int level, double energy) {
-        this(title, notes, potential, level, energy, false);
+        this(title, notes, potential, level, energy, false, null);
     }
 
     /** The same potential, looked at in another way. */
     public Study showing(int newLevel, double newEnergy) {
-        return new Study(title, notes, potential, newLevel, newEnergy, fromRight);
+        return new Study(title, notes, potential, newLevel, newEnergy, fromRight, packet);
     }
 
     public Study withPotential(Potential newPotential) {
-        return new Study(title, notes, newPotential, level, energy, fromRight);
+        return new Study(title, notes, newPotential, level, energy, fromRight, packet);
     }
 
     public Study withSide(boolean right) {
-        return new Study(title, notes, potential, level, energy, right);
+        return new Study(title, notes, potential, level, energy, right, packet);
+    }
+
+    public Study withPacket(Start newPacket) {
+        return new Study(title, notes, potential, level, energy, fromRight, newPacket);
     }
 
     /** What a file holds. Fields that are missing stay null. */
@@ -74,6 +80,13 @@ public record Study(String title, String notes, Potential potential, int level, 
         Integer level;
         Double energy;
         Boolean fromRight;
+        Moving packet;
+    }
+
+    private static final class Moving {
+        Double center;
+        Double width;
+        Boolean mix;
     }
 
     public String toJson() {
@@ -95,6 +108,12 @@ public record Study(String title, String notes, Potential potential, int level, 
         }
         if (fromRight) {
             data.fromRight = true;
+        }
+        if (packet != null) {
+            data.packet = new Moving();
+            data.packet.center = packet.center();
+            data.packet.width = packet.width();
+            data.packet.mix = packet.mix() ? true : null;
         }
         return GSON.toJson(data) + "\n";
     }
@@ -119,12 +138,17 @@ public record Study(String title, String notes, Potential potential, int level, 
                     deltas.add(0.0);
                 }
             }
+            if (d.edges.size() > Potential.MAX_EDGES) {
+                throw new IOException("There can be at most " + Potential.MAX_EDGES + " edges.");
+            }
             Potential potential = new Potential(d.units == null ? Units.ELECTRON : d.units,
                     d.mass == null ? 1 : d.mass, Boolean.TRUE.equals(d.leftWall), Boolean.TRUE.equals(d.rightWall),
                     d.edges, d.levels, deltas);
             int level = d.level != null ? d.level : d.energy == null ? 1 : 0;
             return new Study(Objects.requireNonNullElse(d.title, ""), Objects.requireNonNullElse(d.notes, ""),
-                    potential, level, d.energy == null ? 0 : d.energy, Boolean.TRUE.equals(d.fromRight));
+                    potential, level, d.energy == null ? 0 : d.energy, Boolean.TRUE.equals(d.fromRight),
+                    d.packet == null ? null
+                            : new Start(d.packet.center, d.packet.width, Boolean.TRUE.equals(d.packet.mix)));
         } catch (JsonParseException e) {
             throw new IOException("The file is not valid JSON.", e);
         } catch (IllegalArgumentException e) {

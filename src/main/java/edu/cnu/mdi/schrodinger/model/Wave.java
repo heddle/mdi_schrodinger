@@ -11,7 +11,7 @@ import java.util.function.DoubleUnaryOperator;
 public final class Wave implements Solution {
 
     /** Points and weights of ten-point Gauss-Legendre integration, positive half. */
-    private static final double[][] GAUSS = {
+    static final double[][] GAUSS = {
             { 0.1488743389816312, 0.2955242247147529 }, { 0.4333953941292472, 0.2692667193099963 },
             { 0.6794095682990244, 0.2190863625159820 }, { 0.8650633666889845, 0.1494513491505806 },
             { 0.9739065285171717, 0.0666713443086881 } };
@@ -96,7 +96,8 @@ public final class Wave implements Solution {
      * where rounding in the energy matters least.
      */
     private static Wave matched(Potential v, double energy, March left) {
-        March right = new March(v.mirrored(), energy);
+        Potential mirror = v.mirrored();
+        March right = new March(mirror, energy);
         int n = v.size();
         double length = Math.max(v.span(), Potential.CLOSEST);
         int join = 0;
@@ -104,7 +105,7 @@ public final class Wave implements Solution {
         for (int i = 0; i < n; i++) {
             int j = n - 1 - i;
             double size = left.log[i] + Math.log(Math.hypot(left.psi[i], length * slope(left, i, v)))
-                    + right.log[j] + Math.log(Math.hypot(right.psi[j], length * slope(right, j, v.mirrored())));
+                    + right.log[j] + Math.log(Math.hypot(right.psi[j], length * slope(right, j, mirror)));
             if (size > best) {
                 best = size;
                 join = i;
@@ -202,7 +203,7 @@ public final class Wave implements Solution {
     }
 
     /** The wavefunction or its slope at a place in a region, or on either edge of it. */
-    private double inRegion(int region, double x, boolean slope) {
+    double inRegion(int region, double x, boolean slope) {
         int n = v.size();
         if (v.level(region) == Double.POSITIVE_INFINITY) {
             return 0;

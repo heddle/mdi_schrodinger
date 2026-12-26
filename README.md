@@ -8,6 +8,8 @@ delta functions, and shows why the energies come out as they do. Built on
 
 ![A wave at a resonance between two barriers, with transmission against energy](docs/resonance.png)
 
+![A wave packet partly caught between two barriers](docs/packet.png)
+
 ## Run it
 
 You need Java 17 or later and Maven.
@@ -35,13 +37,14 @@ mvn compile exec:java
   at every energy, on a plain or a logarithmic scale. Raise the energy line above
   the potential on either side and the main view shows that wave: real and
   imaginary parts, or |ψ|². Zoom in to look closely at a resonance.
-- **Labs** has sixteen experiments to work through, from a box and tunneling to
-  resonances and energy bands.
+- **Wave Packet** lets time run. Send a packet at the potential, or mix two
+  levels, then play it or drag to any time, back as well as forward. It shows how
+  much is on either side, next to what scattering predicts.
+- **Labs** has 22 experiments to work through, from a box and tunneling to
+  resonances, energy bands, and packets that fall apart and come back.
 - Units are eV and nm with any mass, or ħ = m = 1.
 - Press the **i** button on a view for a page about it. Right-click a plot to
   save a picture.
-
-Moving wave packets are not there yet.
 
 ## Write a lab
 
@@ -54,6 +57,7 @@ Moving wave packets are not there yet.
 | `level` | The level to start at, counting from 1 |
 | `energy` | An energy to start at instead of a level. Above the potential on either side it is a wave coming in |
 | `fromRight` | `true` if that wave comes in from the right |
+| `packet` | Opens Wave Packet. Give `center` and `width`, or leave them out to have them chosen. `"mix": true` mixes the level with the next one |
 
 `edges` go from left to right. `levels` has the potential in each region, so it
 is one longer. `deltas` has the strength at each edge, as energy times length.
@@ -77,6 +81,9 @@ edges. Nothing is put on a grid.
   The transmission curve then gets more points wherever it is steep.
 - **Tunneling stays accurate.** A scattering wave is followed from the side it
   leaves by, back to where it comes from, which is the way it grows in a barrier.
+- **Time is exact too.** A moving wave is a sum of exact states, each turning at its
+  own rate, so there are no time steps. If the particle can escape, walls are put
+  too far away for an echo to come back while you watch.
 
 At most 40 edges are allowed, and the first 30 levels are found.
 
@@ -88,7 +95,8 @@ mvn verify
 
 The solver is checked against textbook results and, for random potentials,
 against a separate grid method. Transmission is checked in the same two ways, and
-T + R = 1 without being assumed. Each lab is checked to do what its notes say.
+T + R = 1 without being assumed. Moving packets are checked against the formula
+for a free one, a separate grid method, and the transmission. Each lab is checked to do what its notes say.
 
 The desktop check needs a display. It uses mouse events and saves screenshots
 in `target/`:
