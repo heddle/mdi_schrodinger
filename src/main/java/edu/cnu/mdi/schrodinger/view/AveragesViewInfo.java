@@ -17,7 +17,7 @@ final class AveragesViewInfo extends Info {
                 "\u03c3x \u03c3p is never below 0.5 \u0127. Squeeze a particle into a narrower box, and \u03c3p and the "
                         + "energy go up.",
                 "\u201cWhere E < V\u201d is the probability of being where a classical particle with this energy could never "
-                        + "be.",
+                        + "be. Choose |\u03c8|\u00b2 as the bottom plot in the main view to see it as the shaded area.",
                 "The kinetic energy is found from the square of the slope, not from the curvature. At a wall or a delta "
                         + "function the curvature is infinite, and leaving that out is a common mistake.");
     }

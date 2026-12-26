@@ -42,8 +42,9 @@ mvn compile exec:java
 - **Potentials** are made of steps. Each edge can have a delta function, and
   each end can be an infinite wall. Drag edges and steps with the mouse or type
   numbers.
-- **Levels** are drawn on the potential. Click one to see its wavefunction and
-  the slope below it, on the same x axis.
+- **Levels** are drawn on the potential. Click one to see its wavefunction,
+  and below it either the slope or |ψ|², on the same x axis. The part of |ψ|² where
+  E < V is shaded.
 - **Trial energies**: drag the energy line anywhere, and the wavefunction runs
   away on the right unless the energy is a level. Finding the levels this way
   shows why energy is quantized.
@@ -55,7 +56,7 @@ mvn compile exec:java
 - **Scattering** sends in a wave from either side and plots how much gets through
   at every energy, on a plain or a logarithmic scale. Raise the energy line above
   the potential on either side and the main view shows that wave: real and
-  imaginary parts, or |ψ|². Zoom in to look closely at a resonance.
+  imaginary parts, with |ψ|² below them if you like. Zoom in to look closely at a resonance.
 - **Wave Packet** lets time run. Send a packet at the potential, or mix two
   levels, then play it or drag to any time, back as well as forward. It shows how
   much is on either side, next to what scattering predicts.
@@ -82,6 +83,7 @@ mvn compile exec:java
 | `fromRight` | `true` if that wave comes in from the right |
 | `packet` | Opens Wave Packet. Give `center` and `width`, or leave them out to have them chosen. `"mix": true` mixes the level with the next one |
 | `shape` | A smooth potential instead of `edges`, `levels` and `deltas`. Give `kind` and `values`, as in labs 23 to 26 |
+| `density` | `true` shows \|ψ\|² under the wavefunction instead of its slope |
 | `crystal` | Opens Bands. Give `period`, or leave it out to have it chosen |
 
 `edges` go from left to right. `levels` has the potential in each region, so it

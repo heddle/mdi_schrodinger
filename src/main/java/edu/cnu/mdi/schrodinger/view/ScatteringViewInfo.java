@@ -9,8 +9,8 @@ final class ScatteringViewInfo extends Info {
                         + "main view does the same once it is above V on the side the wave comes from.",
                 "The blue curve is the share of the particles that get through, and the orange one the share thrown "
                         + "back. They always add up to 1.",
-                "The main view shows \u03c8, which now has a real and an imaginary part. |\u03c8|\u00b2 is easier to "
-                        + "read: it is flat where the wave only goes one way, and rippled where it meets its own echo.",
+                "The main view shows \u03c8, which now has a real and an imaginary part. Choose |\u03c8|\u00b2 as the bottom plot too, which "
+                        + "is easier to read: it is flat where the wave only goes one way, and rippled where it meets its own echo.",
                 "Zoom in, or turn the mouse wheel, to look closely at a narrow peak. Show all goes back.",
                 "Logarithmic shows T as a power of ten, for barriers that let very little through.");
         section("The physics",

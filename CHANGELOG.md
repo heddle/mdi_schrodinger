@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Changed
+
+- The wavefunction stays in view when you look at |ψ|². It now takes the place of
+  the slope in the bottom plot, and the part where E < V is shaded.
+- Labs 3, 8, 12, 15 and 26 open with |ψ|², and a saved potential remembers it.
+
 ## [0.1.0] - 2026-12-26
 
 First release, with a runnable download.

@@ -1,7 +1,11 @@
 package edu.cnu.mdi.schrodinger.view;
 
+import java.awt.Graphics2D;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
+import java.awt.geom.Path2D;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import javax.swing.JPanel;
@@ -10,7 +14,7 @@ import edu.cnu.mdi.schrodinger.model.Beam;
 import edu.cnu.mdi.schrodinger.model.Potential;
 import edu.cnu.mdi.schrodinger.model.Wave;
 
-/** The potential, the wavefunction and its slope, one above the other on the same x axis. */
+/** The potential, the wavefunction, and its slope or its square, one above the other on the same x axis. */
 final class PlotStack extends JPanel {
 
     private static final long serialVersionUID = 1L;
@@ -18,7 +22,11 @@ final class PlotStack extends JPanel {
     private final transient Workbench bench;
     final PotentialPlot potential;
     final WavePlot wave = new WavePlot("", "\u03c8");
-    final WavePlot slope = new WavePlot("x", "\u03c8\u2032");
+    /** The slope of the wavefunction, or its square. */
+    final WavePlot below = new WavePlot("x", "\u03c8\u2032");
+    /** Where the particle could not be if it were classical, under the square of the wavefunction. */
+    private transient List<double[][]> shaded = List.of();
+    private boolean shownDensity;
     private transient Scale xScale;
     private transient Scale energyScale;
 
@@ -34,14 +42,17 @@ final class PlotStack extends JPanel {
         add(potential.panel(), c);
         c.weighty = 1;
         add(wave.panel(), c);
-        add(slope.panel(), c);
+        add(below.panel(), c);
         // The layout shares out only the space left over, so the plots must not ask for any.
         for (java.awt.Component child : getComponents()) {
             child.setPreferredSize(new java.awt.Dimension(300, 100));
         }
-        for (WavePlot plot : List.of(wave, slope)) {
+        for (WavePlot plot : List.of(wave, below)) {
             plot.setDecorations(g -> {
                 Potential v = bench.potential();
+                if (plot == below) {
+                    shade(g);
+                }
                 plot.horizontal(g, 0, new java.awt.Color(0xcbd5e0), 1, false);
                 for (int i = 0; i < v.size() && !v.isSmooth(); i++) {
                     boolean chosen = i == bench.edge();
@@ -62,7 +73,7 @@ final class PlotStack extends JPanel {
         }
         String length = v.units().length().isEmpty() ? "x" : "x (" + v.units().length() + ")";
         String energy = v.units().energy().isEmpty() ? "V(x)" : "V(x) (" + v.units().energy() + ")";
-        slope.getParameters().setXLabel(length);
+        below.getParameters().setXLabel(length);
         potential.getParameters().setYLabel(energy);
         potential.setScales(xScale, energyScale);
         double[][] outline = PotentialPlot.outline(v, xScale.low(), xScale.high(),
@@ -74,49 +85,109 @@ final class PlotStack extends JPanel {
         } else {
             show(bench.wave());
         }
+        if (bench.density() != shownDensity) {
+            shownDensity = bench.density();
+            below.placeBoxesAfresh();
+        }
     }
 
     private void show(Wave w) {
+        double low = xScale.low();
+        double high = xScale.high();
         java.awt.Color color = w.isBound() ? WavePlot.BLUE : WavePlot.ORANGE;
-        boolean density = bench.density();
-        double[][] psi = density ? Sampler.density(w, xScale.low(), xScale.high())
-                : Sampler.wave(w, xScale.low(), xScale.high());
-        double[][] dpsi = Sampler.slope(w, xScale.low(), xScale.high());
         // Only a bound state is worth fitting in beyond the last edge. A trial runs away there.
         Potential v = w.potential();
         double last = w.isBound() ? Double.POSITIVE_INFINITY : v.edge(v.size() - 1);
         // A trial needs room to be seen running off either way.
         double room = w.isBound() ? 0.06 : 0.25;
-        wave.getParameters().setYLabel(density ? "|\u03c8|\u00b2" : "\u03c8");
-        wave.setScales(xScale, yScale(last, room, density, psi));
+        double[][] psi = Sampler.wave(w, low, high);
+        wave.setScales(xScale, yScale(last, room, false, psi));
         wave.setTraces(List.of(new WavePlot.Trace(psi[0], psi[1], color, 2, false)));
         wave.setNames();
-        slope.setScales(xScale, yScale(last, room, false, dpsi));
-        slope.setTraces(List.of(new WavePlot.Trace(dpsi[0], dpsi[1], color, 2, false)));
+        if (bench.density()) {
+            // The square of a trial is no probability, so no part of it means anything.
+            showDensity(Sampler.density(w, low, high), color, last, room, w.isBound());
+        } else {
+            double[][] dpsi = Sampler.slope(w, low, high);
+            showSlope(List.of(new WavePlot.Trace(dpsi[0], dpsi[1], color, 2, false)), yScale(last, room, false, dpsi));
+        }
     }
 
     /** A wave that comes in from far away has a real and an imaginary part. */
     private void show(Beam beam) {
         double low = xScale.low();
         double high = xScale.high();
-        boolean density = bench.density();
-        wave.getParameters().setYLabel(density ? "|\u03c8|\u00b2" : "\u03c8");
-        if (density) {
-            double[][] psi = Sampler.density(beam, low, high);
-            wave.setScales(xScale, yScale(Double.POSITIVE_INFINITY, 0.06, true, psi));
-            wave.setTraces(List.of(new WavePlot.Trace(psi[0], psi[1], WavePlot.GREEN, 2, false)));
-            wave.setNames();
+        double[][] re = Sampler.wave(beam.real(), low, high);
+        double[][] im = Sampler.wave(beam.imaginary(), low, high);
+        wave.setScales(xScale, yScale(Double.POSITIVE_INFINITY, 0.06, false, re, im));
+        wave.setTraces(parts(re, im));
+        wave.setNames("Real part", "Imaginary part");
+        if (bench.density()) {
+            showDensity(Sampler.density(beam, low, high), WavePlot.GREEN, Double.POSITIVE_INFINITY, 0.06, true);
         } else {
-            double[][] re = Sampler.wave(beam.real(), low, high);
-            double[][] im = Sampler.wave(beam.imaginary(), low, high);
-            wave.setScales(xScale, yScale(Double.POSITIVE_INFINITY, 0.06, false, re, im));
-            wave.setTraces(parts(re, im));
-            wave.setNames("Real part", "Imaginary part");
+            double[][] dre = Sampler.slope(beam.real(), low, high);
+            double[][] dim = Sampler.slope(beam.imaginary(), low, high);
+            showSlope(parts(dre, dim), yScale(Double.POSITIVE_INFINITY, 0.06, false, dre, dim));
         }
-        double[][] re = Sampler.slope(beam.real(), low, high);
-        double[][] im = Sampler.slope(beam.imaginary(), low, high);
-        slope.setScales(xScale, yScale(Double.POSITIVE_INFINITY, 0.06, false, re, im));
-        slope.setTraces(parts(re, im));
+    }
+
+    private void showSlope(List<WavePlot.Trace> traces, Scale scale) {
+        shaded = List.of();
+        below.getParameters().setYLabel("\u03c8\u2032");
+        below.setScales(xScale, scale);
+        below.setTraces(traces);
+        below.setNames();
+    }
+
+    private void showDensity(double[][] points, java.awt.Color color, double last, double room, boolean shade) {
+        shaded = shade ? forbidden(bench.potential(), bench.energy(), points) : List.of();
+        below.getParameters().setYLabel("|\u03c8|\u00b2");
+        below.setScales(xScale, yScale(last, room, true, points));
+        below.setTraces(List.of(new WavePlot.Trace(points[0], points[1], color, 2, false)));
+        if (shaded.isEmpty()) {
+            below.setNames();
+        } else {
+            below.setNames("|\u03c8|\u00b2, shaded where E < V");
+        }
+    }
+
+    /** The stretches of a line where the potential is above the energy. */
+    static List<double[][]> forbidden(Potential v, double energy, double[][] points) {
+        List<double[][]> found = new ArrayList<>();
+        int start = -1;
+        int n = points[0].length;
+        for (int i = 0; i < n; i++) {
+            boolean over = false;
+            if (i + 1 < n) {
+                double level = v.level(v.regionAt((points[0][i] + points[0][i + 1]) / 2));
+                // A stretch of no length, at an edge, goes on with what was before.
+                over = points[0][i] == points[0][i + 1] ? start >= 0 : level > energy && level < Double.POSITIVE_INFINITY;
+            }
+            if (over && start < 0) {
+                start = i;
+            } else if (!over && start >= 0) {
+                found.add(new double[][] { Arrays.copyOfRange(points[0], start, i + 1),
+                        Arrays.copyOfRange(points[1], start, i + 1) });
+                start = -1;
+            }
+        }
+        return found;
+    }
+
+    private void shade(Graphics2D g) {
+        java.awt.Color color = bench.beam() != null ? WavePlot.GREEN : WavePlot.BLUE;
+        g.setColor(new java.awt.Color(color.getRed(), color.getGreen(), color.getBlue(), 70));
+        double zero = below.screenY(0);
+        for (double[][] part : shaded) {
+            Path2D path = new Path2D.Double();
+            path.moveTo(below.screenX(part[0][0]), zero);
+            for (int i = 0; i < part[0].length; i++) {
+                path.lineTo(below.screenX(part[0][i]), below.screenY(part[1][i]));
+            }
+            path.lineTo(below.screenX(part[0][part[0].length - 1]), zero);
+            path.closePath();
+            g.fill(path);
+        }
     }
 
     private static List<WavePlot.Trace> parts(double[][] re, double[][] im) {
@@ -209,7 +280,7 @@ final class PlotStack extends JPanel {
     }
 
     void shutDown() {
-        for (WavePlot plot : List.of(potential, wave, slope)) {
+        for (WavePlot plot : List.of(potential, wave, below)) {
             plot.shutDown();
         }
     }

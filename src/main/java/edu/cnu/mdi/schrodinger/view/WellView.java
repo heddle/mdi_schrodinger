@@ -86,7 +86,7 @@ public final class WellView extends BaseView {
         add(side, BorderLayout.WEST);
         add(plots, BorderLayout.CENTER);
         add(text, BorderLayout.SOUTH);
-        for (WavePlot plot : List.of(plots.potential, plots.wave, plots.slope)) {
+        for (WavePlot plot : List.of(plots.potential, plots.wave, plots.below)) {
             addViewPopupTrigger(plot);
         }
         bench.addListener(this::update);
@@ -179,6 +179,7 @@ public final class WellView extends BaseView {
             edgeView.plot.placeBoxesAfresh();
         }
         plots.wave.placeBoxesAfresh();
+        plots.below.placeBoxesAfresh();
         List<BaseView> wanted = new ArrayList<>();
         if (study.crystal() != null) {
             wanted.add(bandsView);

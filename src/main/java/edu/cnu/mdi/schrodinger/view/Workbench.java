@@ -34,7 +34,6 @@ final class Workbench {
     private int edge;
     /** The steps to go back to from a smooth shape. */
     private Potential lastSteps = Study.lab(3).potential();
-    private boolean density;
     /** What a drag started from, or null when nothing is being dragged. */
     private Study dragged;
 
@@ -134,13 +133,14 @@ final class Workbench {
         }
     }
 
+    /** Whether |\u03c8|\u00b2 is shown under the wavefunction, and not its slope. */
     boolean density() {
-        return density;
+        return study.density();
     }
 
     void showDensity(boolean show) {
-        if (density != show) {
-            density = show;
+        if (density() != show) {
+            study = study.withDensity(show);
             changed();
         }
     }
@@ -275,12 +275,12 @@ final class Workbench {
         study = next;
         edge = 0;
         solve();
-        remember(name, before);
+        undo.addEdit(new Change(name, before, study, true));
         changed();
     }
 
     private void remember(String name, Study before) {
-        undo.addEdit(new Change(name, before, study));
+        undo.addEdit(new Change(name, before, study, false));
     }
 
     boolean canUndo() {
@@ -348,11 +348,14 @@ final class Workbench {
         private final String name;
         private final transient Study before;
         private final transient Study after;
+        /** Whether this put another study in place of the one before. */
+        private final boolean opened;
 
-        Change(String name, Study before, Study after) {
+        Change(String name, Study before, Study after, boolean opened) {
             this.name = name;
             this.before = before;
             this.after = after;
+            this.opened = opened;
         }
 
         @Override
@@ -373,7 +376,8 @@ final class Workbench {
         }
 
         private void restore(Study state) {
-            study = state;
+            // Undoing an edit should not change which plot is shown.
+            study = opened ? state : state.withDensity(study.density());
             solve();
             changed();
         }

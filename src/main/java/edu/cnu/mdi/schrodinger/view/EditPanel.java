@@ -56,7 +56,7 @@ final class EditPanel extends JPanel implements Scrollable {
     final JButton lower = new JButton("\u25bc Lower");
     final JButton higher = new JButton("\u25b2 Higher");
     final JButton nearest = new JButton("Nearest level");
-    final JCheckBox density = new JCheckBox("Plot |\u03c8|\u00b2 instead of \u03c8");
+    final JComboBox<String> below = new JComboBox<>(new String[] { "Slope \u03c8\u2032", "|\u03c8|\u00b2" });
     final JLabel levelCount = new JLabel(" ");
     final JLabel state = new JLabel(" ");
     final JLabel problem = new JLabel(" ");
@@ -99,7 +99,7 @@ final class EditPanel extends JPanel implements Scrollable {
         put(nearest);
         put(state);
         put(levelCount);
-        put(density);
+        put(pair(new JLabel("Bottom plot"), below));
         put(pair(undo, redo));
         problem.setForeground(new java.awt.Color(0xc53030));
         put(problem);
@@ -159,7 +159,11 @@ final class EditPanel extends JPanel implements Scrollable {
         lower.addActionListener(e -> bench.step(-1));
         higher.addActionListener(e -> bench.step(1));
         nearest.addActionListener(e -> bench.nearestLevel());
-        density.addActionListener(e -> bench.showDensity(density.isSelected()));
+        below.addActionListener(e -> {
+            if (!loading) {
+                bench.showDensity(below.getSelectedIndex() == 1);
+            }
+        });
         undo.addActionListener(e -> bench.undo());
         redo.addActionListener(e -> bench.redo());
         update();
@@ -327,7 +331,7 @@ final class EditPanel extends JPanel implements Scrollable {
                     : bench.level() > 0 ? "Level " + bench.level() + ": a bound state."
                     : v.rightWall() ? "Not a level: \u03c8 misses 0 at the wall."
                     : "Not a level: \u03c8 runs away.");
-            density.setSelected(bench.density());
+            below.setSelectedIndex(bench.density() ? 1 : 0);
             undo.setEnabled(bench.canUndo());
             redo.setEnabled(bench.canRedo());
             undo.setToolTipText(bench.canUndo() ? bench.undoName() : null);

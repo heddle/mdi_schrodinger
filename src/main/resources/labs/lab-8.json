@@ -1,7 +1,7 @@
 {
   "version": 1,
   "title": "Tunneling between two wells",
-  "notes": "Two wells with a barrier between them. The levels come in pairs, one even and one odd. The electron can tunnel, and the gap between a pair shows how easily. Drag the edges of the barrier apart and watch the gap shrink. How much does each added 0.1 nm shrink it?",
+  "notes": "Two wells with a barrier between them. The levels come in pairs, one even and one odd. Compare levels 1 and 2: ψ is quite different, but what about |ψ|²? The electron can tunnel, and the gap between a pair shows how easily. Drag the edges of the barrier apart and watch the gap shrink. How much does each added 0.1 nm shrink it?",
   "units": "ELECTRON",
   "mass": 1.0,
   "leftWall": false,
@@ -25,5 +25,6 @@
     0.0,
     0.0
   ],
-  "level": 1
+  "level": 1,
+  "density": true
 }

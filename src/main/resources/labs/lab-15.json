@@ -1,7 +1,7 @@
 {
   "version": 1,
   "title": "Two barriers are better than one",
-  "notes": "Two barriers, each of which lets little through at low energy. Together they let everything through at a few sharp energies. Zoom in on a peak and drag the green line across it. With Plot |ψ|² ticked, what happens between the barriers? Make the barriers thicker: what happens to the peaks? Then set the second barrier to 0 eV. How much does one barrier let through at the energies of the peaks?",
+  "notes": "Two barriers, each of which lets little through at low energy. Together they let everything through at a few sharp energies. Zoom in on a peak and drag the green line across it. What happens to |ψ|² between the barriers? Make the barriers thicker: what happens to the peaks? Then set the second barrier to 0 eV. How much does one barrier let through at the energies of the peaks?",
   "units": "ELECTRON",
   "mass": 1.0,
   "leftWall": false,
@@ -25,5 +25,6 @@
     0.0,
     0.0
   ],
-  "energy": 1.0
+  "energy": 1.0,
+  "density": true
 }

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "title": "A well without an echo",
-  "notes": "In lab 14 a square well let everything through at some energies. This smooth one does so at all of them. Click anywhere in Scattering. Now set V₀ to −2: is anything thrown back? Then try −3 and −6. What do the numbers 1, 3 and 6 have in common?",
+  "notes": "In lab 14 a square well let everything through at some energies. This smooth one does so at all of them. Click anywhere in Scattering. Now set V₀ to −2: is anything thrown back? Look for ripples in |ψ|². Then try −3 and −6. What do the numbers 1, 3 and 6 have in common?",
   "units": "NATURAL",
   "mass": 1.0,
   "shape": {
@@ -11,5 +11,6 @@
       1.0
     ]
   },
-  "energy": 0.3
+  "energy": 0.3,
+  "density": true
 }

@@ -143,6 +143,40 @@ class WorkbenchTest {
     }
 
     @Test
+    void theShadedAreaIsTheProbabilityWhereEIsBelowV() {
+        for (int lab : new int[] { 1, 3, 4, 6, 8, 9, 10, 23, 25, 29 }) {
+            Workbench b = new Workbench(Study.lab(lab));
+            for (int n = 1; n <= Math.min(3, b.energies().size()); n++) {
+                b.selectLevel(n);
+                Potential v = b.potential();
+                // A little farther out than the plot, to have all of the tails.
+                double more = 0.5 * (v.span() + 1);
+                double[][] points = Sampler.density(b.wave(), v.edge(0) - more, v.edge(v.size() - 1) + more);
+                double area = 0;
+                for (double[][] part : PlotStack.forbidden(v, b.energy(), points)) {
+                    for (int i = 1; i < part[0].length; i++) {
+                        area += (part[0][i] - part[0][i - 1]) * (part[1][i] + part[1][i - 1]) / 2;
+                    }
+                }
+                assertEquals(b.wave().averages().forbidden(), area, 0.01, "lab " + lab + " level " + n);
+            }
+        }
+    }
+
+    @Test
+    void theBottomPlotIsLeftAloneByUndo() {
+        bench.edit("Change Mass", v -> v.withMass(2));
+        bench.showDensity(true);
+        bench.undo();
+        assertTrue(bench.density());
+        assertEquals(1, bench.potential().mass());
+        bench.open("Open Lab", Study.lab(1));
+        assertFalse(bench.density());
+        bench.undo();
+        assertTrue(bench.density());
+    }
+
+    @Test
     void scalesAreRound() {
         Scale s = Scale.around(-0.85, 0.85, 10);
         assertEquals(-1, s.low(), 1e-12);
@@ -199,7 +233,7 @@ class WorkbenchTest {
                 bench.tryEnergy(bench.leastEnergy() + share * (bench.mostEnergy() - bench.leastEnergy()));
                 assertTrue(Double.isFinite(bench.solution().atEdge(1)), v.toString());
                 assertTrue((bench.wave() == null) != (bench.beam() == null));
-                for (WavePlot plot : List.of(plots.potential, plots.wave, plots.slope)) {
+                for (WavePlot plot : List.of(plots.potential, plots.wave, plots.below)) {
                     assertTrue(plot.getWorld().width > 0 && plot.getWorld().height > 0, v.toString());
                 }
             }

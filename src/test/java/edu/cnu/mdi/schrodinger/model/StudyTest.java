@@ -429,4 +429,53 @@ class StudyTest {
         assertEquals(0.5, first, 0.05);
         assertTrue(shallow.get(2).low() - shallow.get(1).high() < 0.1 * first);
     }
+
+    @Test
+    void theBottomPlotIsSavedAndSomeLabsAskForTheSquare() throws Exception {
+        for (int i = 1; i <= Study.LABS; i++) {
+            assertEquals(List.of(3, 8, 12, 15, 26).contains(i), Study.lab(i).density(), "lab " + i);
+        }
+        Study study = Study.lab(1).withDensity(true);
+        assertEquals(study, Study.fromJson(study.toJson()));
+        assertEquals(Study.lab(1), Study.fromJson(Study.lab(1).toJson()));
+        assertTrue(study.withPotential(Study.lab(2).potential()).showing(2, 0).withSide(true).density());
+    }
+
+    @Test
+    void lab8ThePairDiffersInPsiButHardlyInItsSquare() {
+        Potential v = Study.lab(8).potential();
+        Wave even = Solver.state(v, 0, levels(v).get(0));
+        Wave odd = Solver.state(v, 1, levels(v).get(1));
+        double most = 0;
+        double square = 0;
+        for (double x = v.edge(0) - 0.3; x < v.edge(v.size() - 1) + 0.3; x += 0.01) {
+            most = Math.max(most, even.at(x) * even.at(x));
+            square = Math.max(square, Math.abs(even.at(x) * even.at(x) - odd.at(x) * odd.at(x)));
+        }
+        assertTrue(square < 0.15 * most, square + " of " + most);
+    }
+
+    @Test
+    void labs12And26HaveRipplesOnlyWhereThereIsAnEcho() {
+        Study step = Study.lab(12);
+        Beam beam = new Beam(step.potential(), step.energy(), false);
+        assertTrue(ripple(beam, step.potential().edge(0) - 5) > 0.1);
+        assertEquals(0, ripple(beam, step.potential().edge(0) + 0.1), 1e-9);
+        Study well = Study.lab(26);
+        assertEquals(0, ripple(new Beam(well.potential(), 0.3, false), -30), 1e-3);
+        Potential other = well.shape().with(0, -2).potential(Units.NATURAL, 1);
+        assertTrue(ripple(new Beam(other, 0.3, false), -30) > 0.1);
+    }
+
+    /** How much the square of a wave goes up and down in the next few units. */
+    private static double ripple(Beam beam, double from) {
+        double least = Double.POSITIVE_INFINITY;
+        double most = 0;
+        for (double x = from; x < from + 4.9; x += 0.01) {
+            double square = Math.pow(beam.real().at(x), 2) + Math.pow(beam.imaginary().at(x), 2);
+            least = Math.min(least, square);
+            most = Math.max(most, square);
+        }
+        return (most - least) / most;
+    }
 }

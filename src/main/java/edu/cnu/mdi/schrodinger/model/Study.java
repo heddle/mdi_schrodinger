@@ -25,9 +25,10 @@ import com.google.gson.JsonParseException;
  * @param packet    how a moving wave starts, or null if that is not what the study is about
  * @param shape     the smooth shape that the potential stands for, or null if it is made of steps
  * @param crystal   how the potential is repeated, or null if that is not what the study is about
+ * @param density   whether to show |ψ|² under the wavefunction instead of its slope
  */
 public record Study(String title, String notes, Potential potential, int level, double energy, boolean fromRight,
-        Start packet, Shape shape, Crystal crystal) {
+        Start packet, Shape shape, Crystal crystal, boolean density) {
 
     public static final int VERSION = 1;
     public static final int LABS = 29;
@@ -47,7 +48,7 @@ public record Study(String title, String notes, Potential potential, int level, 
     }
 
     public Study(String title, String notes, Potential potential, int level, double energy) {
-        this(title, notes, potential, level, energy, false, null, null, null);
+        this(title, notes, potential, level, energy, false, null, null, null, false);
     }
 
     /**
@@ -66,30 +67,35 @@ public record Study(String title, String notes, Potential potential, int level, 
 
     /** The same potential, looked at in another way. */
     public Study showing(int newLevel, double newEnergy) {
-        return new Study(title, notes, potential, newLevel, newEnergy, fromRight, packet, shape, crystal);
+        return new Study(title, notes, potential, newLevel, newEnergy, fromRight, packet, shape, crystal, density);
     }
 
     /** The same with a potential made of steps. */
     public Study withPotential(Potential newPotential) {
-        return new Study(title, notes, newPotential, level, energy, fromRight, packet, null, crystal);
+        return new Study(title, notes, newPotential, level, energy, fromRight, packet, null, crystal, density);
     }
 
     /** The same with a smooth potential, for the given units and mass. */
     public Study withShape(Shape newShape, Units units, double mass) {
         return new Study(title, notes, newShape.potential(units, mass), level, energy, fromRight, packet, newShape,
-                crystal);
+                crystal, density);
     }
 
     public Study withCrystal(Crystal newCrystal) {
-        return new Study(title, notes, potential, level, energy, fromRight, packet, shape, newCrystal);
+        return new Study(title, notes, potential, level, energy, fromRight, packet, shape, newCrystal, density);
     }
 
     public Study withSide(boolean right) {
-        return new Study(title, notes, potential, level, energy, right, packet, shape, crystal);
+        return new Study(title, notes, potential, level, energy, right, packet, shape, crystal, density);
     }
 
     public Study withPacket(Start newPacket) {
-        return new Study(title, notes, potential, level, energy, fromRight, newPacket, shape, crystal);
+        return new Study(title, notes, potential, level, energy, fromRight, newPacket, shape, crystal, density);
+    }
+
+    /** The same with |ψ|² under the wavefunction, or its slope. */
+    public Study withDensity(boolean show) {
+        return new Study(title, notes, potential, level, energy, fromRight, packet, shape, crystal, show);
     }
 
     /** What a file holds. Fields that are missing stay null. */
@@ -110,6 +116,7 @@ public record Study(String title, String notes, Potential potential, int level, 
         Moving packet;
         Smooth shape;
         Repeated crystal;
+        Boolean density;
     }
 
     private static final class Moving {
@@ -157,6 +164,9 @@ public record Study(String title, String notes, Potential potential, int level, 
         if (fromRight) {
             data.fromRight = true;
         }
+        if (density) {
+            data.density = true;
+        }
         if (packet != null) {
             data.packet = new Moving();
             data.packet.center = packet.center();
@@ -183,7 +193,8 @@ public record Study(String title, String notes, Potential potential, int level, 
             if (shape != null) {
                 return new Study(Objects.requireNonNullElse(d.title, ""), Objects.requireNonNullElse(d.notes, ""),
                         shape.potential(units, mass), d.level != null ? d.level : d.energy == null ? 1 : 0,
-                        d.energy == null ? 0 : d.energy, Boolean.TRUE.equals(d.fromRight), start(d), shape, crystal);
+                        d.energy == null ? 0 : d.energy, Boolean.TRUE.equals(d.fromRight), start(d), shape, crystal,
+                        Boolean.TRUE.equals(d.density));
             }
             if (d.edges == null || d.levels == null) {
                 throw new IOException("The edges or levels are missing.");
@@ -203,7 +214,7 @@ public record Study(String title, String notes, Potential potential, int level, 
             int level = d.level != null ? d.level : d.energy == null ? 1 : 0;
             return new Study(Objects.requireNonNullElse(d.title, ""), Objects.requireNonNullElse(d.notes, ""),
                     potential, level, d.energy == null ? 0 : d.energy, Boolean.TRUE.equals(d.fromRight),
-                    start(d), null, crystal);
+                    start(d), null, crystal, Boolean.TRUE.equals(d.density));
         } catch (JsonParseException e) {
             throw new IOException("The file is not valid JSON.", e);
         } catch (IllegalArgumentException e) {

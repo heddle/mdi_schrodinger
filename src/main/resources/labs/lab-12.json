@@ -1,7 +1,7 @@
 {
   "version": 1,
   "title": "Thrown back by a step down",
-  "notes": "A ball never turns back at the top of a cliff, but a wave can. Here V drops by 1 eV. How much is thrown back at 1.2 eV, and what happens as you raise the energy? Tick Plot |ψ|² to see the ripples made by the echo. Then let the wave come in from the right instead, up the step. What happens to T?",
+  "notes": "A ball never turns back at the top of a cliff, but a wave can. Here V drops by 1 eV. How much is thrown back at 1.2 eV, and what happens as you raise the energy? On which side does |ψ|² have ripples, and what makes them? Then let the wave come in from the right instead, up the step. What happens to T?",
   "units": "ELECTRON",
   "mass": 1.0,
   "leftWall": false,
@@ -16,5 +16,6 @@
   "deltas": [
     0.0
   ],
-  "energy": 1.2
+  "energy": 1.2,
+  "density": true
 }

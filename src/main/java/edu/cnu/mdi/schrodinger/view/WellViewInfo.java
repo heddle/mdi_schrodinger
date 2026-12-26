@@ -7,6 +7,8 @@ final class WellViewInfo extends Info {
         section("Look at a level",
                 "Click a level in the top plot, or press Lower and Higher. The plots below show \u03c8 and its slope "
                         + "\u03c8\u2032 on the same x axis.",
+                "Bottom plot shows |\u03c8|\u00b2 instead of the slope: how likely the particle is to be found near each "
+                        + "place. The shaded part is where E is below V, where a classical particle could never be.",
                 "Blue is a level: a bound state, scaled so that the total probability is 1.");
         section("Try an energy of your own",
                 "Drag the energy line in the top plot, move the slider, or type a number.",

@@ -100,7 +100,7 @@ public final class DesktopSmoke {
         }
         edt(() -> {
             java.awt.Rectangle a = view.plots().potential.getActiveBounds();
-            for (WavePlot plot : new WavePlot[] { view.plots().wave, view.plots().slope }) {
+            for (WavePlot plot : new WavePlot[] { view.plots().wave, view.plots().below }) {
                 check(plot.getActiveBounds().x == a.x && plot.getActiveBounds().width == a.width, "plots in line");
             }
         });
@@ -173,12 +173,16 @@ public final class DesktopSmoke {
             drag(plot, (int) Math.round(plot.screenX(before)), 200, 30, 0);
             check(bench.energy() > before && plot.getWorld().width == width, "the energy moved to " + bench.energy());
             edt(() -> bench.tryEnergy(0.2703));
-            edt(() -> bench.showDensity(true));
             screenshot("resonance");
             edt(() -> scattering.log.doClick());
             screenshot("logarithmic");
             edt(() -> scattering.log.doClick());
-            edt(() -> bench.showDensity(false));
+            // The square is there with both parts of the wave.
+            check(view.plots().wave.traces().size() == 2 && view.plots().below.traces().size() == 1, "both are shown");
+            edt(() -> view.controls().below.setSelectedIndex(0));
+            check(!bench.density() && view.plots().below.traces().size() == 2
+                    && view.plots().below.names().isEmpty(), "the slope again");
+            screenshot("slope");
             int x = (int) plot.screenX(6);
             edt(() -> send(plot, MouseEvent.MOUSE_CLICKED, x, 200));
             check(Math.abs(bench.energy() - 6) < 0.05, "clicked 6, got " + bench.energy());
@@ -352,7 +356,7 @@ public final class DesktopSmoke {
                     java.util.List.of(0.0, size), java.util.List.of(high * random.nextDouble(), -high, high),
                     java.util.List.of(0.0, i % 3 == 0 ? -high * size : 0.0));
             Start start = new Start(i % 4 == 0 ? (Double) (size * (3 * random.nextDouble() - 1)) : null, null, i % 5 == 0);
-            edt(() -> bench.open("Open", new Study("", "", v, random.nextInt(3), high, random.nextBoolean(), start, null, null)));
+            edt(() -> bench.open("Open", new Study("", "", v, random.nextInt(3), high, random.nextBoolean(), start, null, null, false)));
             edt(packet::workOut);
             edt(() -> {
                 check(packet.motion() != null || packet.message.getText().length() > 40, "a wave or a reason, " + v);

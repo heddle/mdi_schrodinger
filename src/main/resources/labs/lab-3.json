@@ -1,7 +1,7 @@
 {
   "version": 1,
   "title": "Leaking out of a well",
-  "notes": "The walls of this well are not infinite, so ψ reaches into places where the energy is less than the potential. Watch “Where E < V” in Averages as you go up through the levels. Which level leaks the most, and why? Compare level 1 with the box of lab 1, which is as wide.",
+  "notes": "The walls of this well are not infinite, so ψ reaches into places where the energy is less than the potential. The bottom plot shades them under |ψ|². Watch them, and “Where E < V” in Averages, as you go up through the levels. Which level leaks the most, and why? Compare level 1 with the box of lab 1, which is as wide.",
   "units": "ELECTRON",
   "mass": 1.0,
   "leftWall": false,
@@ -19,5 +19,6 @@
     0.0,
     0.0
   ],
-  "level": 1
+  "level": 1,
+  "density": true
 }
