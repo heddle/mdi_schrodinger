@@ -143,7 +143,7 @@ mvn test-compile exec:java -Dexec.mainClass=edu.cnu.mdi.schrodinger.view.Desktop
 ## Release
 
 Set the version in `pom.xml`, date the entry in `CHANGELOG.md`, and push a tag
-such as `v0.1.0`. The **Publish release** workflow builds the ZIP, checks it on all
+such as `v0.1.1`. The **Publish release** workflow builds the ZIP, checks it on all
 four desktops and then publishes it. Run the workflow by hand without a tag to
 rehearse. To build and check the ZIP on your own computer:
 
@@ -152,7 +152,7 @@ bash scripts/build-runnable.sh
 ```
 
 ```bash
-bash scripts/smoke-test-zip.sh target/mdi_schrodinger-0.1.0-runnable.zip
+bash scripts/smoke-test-zip.sh target/mdi_schrodinger-0.1.1-runnable.zip
 ```
 
 The check in `scripts/ReleaseDesktopSmoke.java` counts 29 labs and uses labs 3, 17

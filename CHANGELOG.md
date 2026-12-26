@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-26
+
 ### Changed
 
 - The wavefunction stays in view when you look at |ψ|². It now takes the place of
