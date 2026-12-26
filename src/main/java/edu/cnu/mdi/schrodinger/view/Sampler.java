@@ -2,8 +2,9 @@ package edu.cnu.mdi.schrodinger.view;
 
 import java.util.function.DoubleUnaryOperator;
 
+import edu.cnu.mdi.schrodinger.model.Beam;
 import edu.cnu.mdi.schrodinger.model.Potential;
-import edu.cnu.mdi.schrodinger.model.Wave;
+import edu.cnu.mdi.schrodinger.model.Solution;
 
 /** Points along a wave, with a gap at each edge where it may jump. */
 final class Sampler {
@@ -24,12 +25,12 @@ final class Sampler {
         y[count++] = py;
     }
 
-    static double[][] wave(Wave wave, double low, double high) {
+    static double[][] wave(Solution wave, double low, double high) {
         Potential v = wave.potential();
         return sample(v, low, high, wave::at, i -> wave.atEdge(i), i -> wave.atEdge(i), false);
     }
 
-    static double[][] density(Wave wave, double low, double high) {
+    static double[][] density(Solution wave, double low, double high) {
         double[][] points = wave(wave, low, high);
         for (int i = 0; i < points[1].length; i++) {
             points[1][i] *= points[1][i];
@@ -37,7 +38,16 @@ final class Sampler {
         return points;
     }
 
-    static double[][] slope(Wave wave, double low, double high) {
+    static double[][] density(Beam beam, double low, double high) {
+        double[][] points = density(beam.real(), low, high);
+        double[][] other = density(beam.imaginary(), low, high);
+        for (int i = 0; i < points[1].length; i++) {
+            points[1][i] += other[1][i];
+        }
+        return points;
+    }
+
+    static double[][] slope(Solution wave, double low, double high) {
         return sample(wave.potential(), low, high, wave::slopeAt, wave::slopeBefore, wave::slopeAfter, true);
     }
 

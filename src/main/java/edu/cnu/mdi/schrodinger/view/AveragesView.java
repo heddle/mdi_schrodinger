@@ -60,7 +60,9 @@ public final class AveragesView extends BaseView {
     private void update() {
         Wave w = bench.wave();
         List<String[]> lines = new ArrayList<>();
-        if (w.isBound()) {
+        if (w == null) {
+            heading.setText("A wave from far away. See Scattering.");
+        } else if (w.isBound()) {
             heading.setText("In level " + bench.level());
             lines.addAll(lines(w));
         } else {

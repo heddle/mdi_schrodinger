@@ -7,7 +7,9 @@ import java.util.function.UnaryOperator;
 import javax.swing.undo.AbstractUndoableEdit;
 import javax.swing.undo.UndoManager;
 
+import edu.cnu.mdi.schrodinger.model.Beam;
 import edu.cnu.mdi.schrodinger.model.Potential;
+import edu.cnu.mdi.schrodinger.model.Solution;
 import edu.cnu.mdi.schrodinger.model.Solver;
 import edu.cnu.mdi.schrodinger.model.Study;
 import edu.cnu.mdi.schrodinger.model.Wave;
@@ -22,7 +24,10 @@ final class Workbench {
 
     private Study study;
     private List<Double> energies = List.of();
+    /** A bound state or a trial, or null if there is a beam. */
     private Wave wave;
+    /** A wave coming in from one side, or null if the energy is too low for that. */
+    private Beam beam;
     private int edge;
     private boolean density;
     /** What a drag started from, or null when nothing is being dragged. */
@@ -63,22 +68,47 @@ final class Workbench {
         return level() > 0 ? energies.get(level() - 1) : study.energy();
     }
 
+    /** The bound state or trial shown, or null if the energy is high enough to come in from far away. */
     Wave wave() {
         return wave;
+    }
+
+    /** The scattering state shown, or null if there is a {@link #wave}. */
+    Beam beam() {
+        return beam;
+    }
+
+    /** A real solution at the energy shown: the wave, or the real part of the beam. */
+    Solution solution() {
+        return beam != null ? beam.real() : wave;
     }
 
     /** The lowest trial energy. */
     double leastEnergy() {
         Potential v = potential();
         double floor = Math.min(v.floor(), v.lowest());
-        double top = mostEnergy();
+        double top = v.threshold() < Double.POSITIVE_INFINITY ? v.threshold() : mostEnergy();
         return floor < v.lowest() ? floor : v.lowest() - 0.05 * Math.max(top - v.lowest(), 1e-6);
     }
 
-    /** The highest trial energy: where the particle can escape, or a little above the levels found. */
+    /** The highest energy that can be tried: well above everything in the way, or a little above the levels in a box. */
     double mostEnergy() {
         double threshold = potential().threshold();
-        return threshold < Double.POSITIVE_INFINITY ? threshold : energies.get(energies.size() - 1) * 1.02;
+        return threshold < Double.POSITIVE_INFINITY ? threshold + 10 * (beamTop(potential()) - threshold)
+                : energies.get(energies.size() - 1) * 1.02;
+    }
+
+    /** The top of the range of energies where scattering is interesting. There must be a side to come in from. */
+    static double beamTop(Potential v) {
+        double pull = v.deltas().stream().mapToDouble(Math::abs).max().orElse(0);
+        double scale = Math.max(Math.max(v.highest() - v.threshold(), 0.4 * (v.threshold() - v.lowest())),
+                1.5 * pull * pull / (4 * v.kinetic()));
+        if (v.span() > 0) {
+            // The energy at which half a wavelength fits in, unless that is far off the scale.
+            double fits = v.kinetic() * Math.pow(Math.PI / v.span(), 2);
+            scale = Math.max(scale, scale > 0 ? Math.min(fits, 10 * scale) : fits);
+        }
+        return v.threshold() + 2 * (scale > 0 ? scale : v.kinetic());
     }
 
     boolean dragging() {
@@ -120,6 +150,15 @@ final class Workbench {
         }
     }
 
+    /** Chooses the side a wave comes in from. It comes from the other one if it has to. */
+    void comeFromRight(boolean right) {
+        if (right != study.fromRight()) {
+            study = study.withSide(right);
+            look();
+            changed();
+        }
+    }
+
     void nearestLevel() {
         double now = energy();
         int nearest = 0;
@@ -142,7 +181,7 @@ final class Workbench {
     }
 
     private void show(int level, double energy) {
-        study = new Study(study.title(), study.notes(), study.potential(), level, energy);
+        study = study.showing(level, energy);
         look();
         changed();
     }
@@ -158,7 +197,7 @@ final class Workbench {
         if (next.equals(before.potential())) {
             return;
         }
-        study = new Study(before.title(), before.notes(), next, before.level(), before.energy());
+        study = before.withPotential(next);
         solve();
         if (dragged == null) {
             remember(name, before);
@@ -233,14 +272,22 @@ final class Workbench {
         if (level() > 0 && !energies.isEmpty()) {
             int n = Math.min(level(), energies.size());
             if (n != level()) {
-                study = new Study(study.title(), study.notes(), v, n, 0);
+                study = study.showing(n, 0);
             }
             wave = Solver.state(v, n - 1, energies.get(n - 1));
+            beam = null;
         } else {
-            double wanted = level() > 0 ? (v.lowest() + mostEnergy()) / 2 : study.energy();
+            double wanted = level() > 0 ? v.threshold() + 0.2 * (beamTop(v) - v.threshold()) : study.energy();
             double energy = Math.max(leastEnergy(), Math.min(mostEnergy(), wanted));
-            study = new Study(study.title(), study.notes(), v, 0, energy);
-            wave = Solver.trial(v, energy);
+            study = study.showing(0, energy);
+            if (energy > v.threshold()) {
+                boolean right = study.fromRight();
+                beam = new Beam(v, energy, Beam.canEnter(v, energy, right) ? right : !right);
+                wave = null;
+            } else {
+                wave = Solver.trial(v, energy);
+                beam = null;
+            }
         }
     }
 

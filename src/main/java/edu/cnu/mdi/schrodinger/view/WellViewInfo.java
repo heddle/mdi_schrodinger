@@ -12,7 +12,10 @@ final class WellViewInfo extends Info {
                 "Drag the energy line in the top plot, move the slider, or type a number.",
                 "Orange is a trial. It obeys the equation and dies away on the left, but on the right it runs away "
                         + "unless the energy is a level. Watch which way it runs as you pass one.",
-                "Nearest level jumps to the closest level.");
+                "Nearest level jumps to the closest level.",
+                "Go above V on the left or the right, and the particle is no longer held. It is then a wave that comes in "
+                        + "from far away, in green with its imaginary part in gray. Scattering shows how much gets "
+                        + "through.");
         section("Change the potential",
                 "In the top plot, drag an edge sideways or a flat stretch up and down.",
                 "In the tables, double-click a value to change it. Every edge can have a delta function of strength "
@@ -29,8 +32,7 @@ final class WellViewInfo extends Info {
                         + "energy is quantized in a well.",
                 "Level n has n \u2212 1 zeros, not counting walls. The program uses this to be sure that it misses none.",
                 "The solution is exact in each region, joined at the edges. Nothing is approximated on a grid.",
-                "Levels up to number " + Workbench.MOST_LEVELS + " are found. States that are not bound, which fly in "
-                        + "and out, are not shown yet.");
+                "Levels up to number " + Workbench.MOST_LEVELS + " are found.");
     }
 
     @Override

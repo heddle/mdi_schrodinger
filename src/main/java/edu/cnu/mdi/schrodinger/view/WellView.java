@@ -11,6 +11,7 @@ import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -46,6 +47,9 @@ public final class WellView extends BaseView {
     private final EditPanel controls;
     private final JLabel title = new JLabel(" ");
     private final JTextArea notes = new JTextArea(3, 20);
+    private EdgeView edgeView;
+    private AveragesView averagesView;
+    private ScatteringView scatteringView;
 
     public WellView() {
         super(PropertyUtils.TITLE, "Potential and Wavefunction",
@@ -134,12 +138,41 @@ public final class WellView extends BaseView {
 
     /** The view of what happens at one edge. It follows this one. */
     public EdgeView createEdgeView() {
-        return new EdgeView(bench);
+        edgeView = new EdgeView(bench);
+        return edgeView;
     }
 
     /** The view of averages. It follows this one. */
     public AveragesView createAveragesView() {
-        return new AveragesView(bench);
+        averagesView = new AveragesView(bench);
+        return averagesView;
+    }
+
+    /** The view of transmission. It follows this one. */
+    public ScatteringView createScatteringView() {
+        scatteringView = new ScatteringView(bench);
+        return scatteringView;
+    }
+
+    /** Opens a study and brings up the views that go with it. */
+    void open(String name, Study study) {
+        bench.open(name, study);
+        if (scatteringView != null) {
+            scatteringView.showAll();
+        }
+        List<BaseView> wanted = new ArrayList<>();
+        if (bench.beam() != null) {
+            wanted.add(scatteringView);
+        } else {
+            wanted.add(edgeView);
+            wanted.add(averagesView);
+        }
+        for (BaseView view : wanted) {
+            if (view != null) {
+                view.setVisible(true);
+                view.toFront();
+            }
+        }
     }
 
     public JMenu labsMenu() {
@@ -147,7 +180,7 @@ public final class WellView extends BaseView {
         for (int i = 1; i <= Study.LABS; i++) {
             Study lab = Study.lab(i);
             JMenuItem item = new JMenuItem(i + ". " + lab.title());
-            item.addActionListener(e -> bench.open("Open Lab", lab));
+            item.addActionListener(e -> open("Open Lab", lab));
             menu.add(item);
         }
         return menu;
@@ -171,7 +204,7 @@ public final class WellView extends BaseView {
         Optional<Path> file = FileDialogs.openFile(this, PURPOSE, "Open Potential", FILES);
         file.ifPresent(path -> {
             try {
-                bench.open("Open Potential", Study.read(path));
+                open("Open Potential", Study.read(path));
             } catch (IOException e) {
                 complain("Could not open " + path.getFileName(), e);
             }

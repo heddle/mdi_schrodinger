@@ -8,7 +8,7 @@ import java.util.function.DoubleUnaryOperator;
  * A solution of the Schrodinger equation at one energy, known exactly
  * everywhere from its values at the edges.
  */
-public final class Wave {
+public final class Wave implements Solution {
 
     /** Points and weights of ten-point Gauss-Legendre integration, positive half. */
     private static final double[][] GAUSS = {
@@ -157,10 +157,12 @@ public final class Wave {
         return values;
     }
 
+    @Override
     public Potential potential() {
         return v;
     }
 
+    @Override
     public double energy() {
         return energy;
     }
@@ -170,32 +172,29 @@ public final class Wave {
         return bound;
     }
 
+    @Override
     public double at(double x) {
         return inRegion(v.regionAt(x), x, false);
     }
 
+    @Override
     public double slopeAt(double x) {
         return inRegion(v.regionAt(x), x, true);
     }
 
-    /** The wavefunction at an edge. */
+    @Override
     public double atEdge(int i) {
         return psi[i];
     }
 
-    /** The slope just left of an edge. */
+    @Override
     public double slopeBefore(int i) {
         return before[i];
     }
 
-    /** The slope just right of an edge. */
+    @Override
     public double slopeAfter(int i) {
         return after[i];
-    }
-
-    /** The change in slope that the delta function at an edge calls for: 2m/h-bar squared times its strength times psi. */
-    public double jumpFromDelta(int i) {
-        return v.delta(i) / v.kinetic() * psi[i];
     }
 
     private double wavenumber(int region) {
@@ -224,8 +223,25 @@ public final class Wave {
             return slope ? y0 * k * Math.sinh(k * s) + s0 * Math.cosh(k * s)
                     : y0 * Math.cosh(k * s) + s0 * sinhOver(k, s);
         }
-        double w = v.edge(region) - v.edge(region - 1);
-        if (energy >= v.level(region)) {
+        return between(k, energy >= v.level(region), v.edge(region) - v.edge(region - 1), s, y0, s0, psi[region],
+                slope);
+    }
+
+    /**
+     * A solution or its slope inside a region with an edge on either side.
+     *
+     * @param k     the wavenumber, or the rate of decay
+     * @param above whether the energy is at or above the potential
+     * @param w     the width of the region
+     * @param s     how far from its left edge
+     * @param y0    the solution at the left edge
+     * @param s0    its slope there
+     * @param y1    the solution at the right edge
+     * @param slope whether the slope is wanted
+     */
+    static double between(double k, boolean above, double w, double s, double y0, double s0, double y1,
+            boolean slope) {
+        if (above) {
             return slope ? s0 * Math.cos(k * s) - k * y0 * Math.sin(k * s)
                     : y0 * Math.cos(k * s) + (k == 0 ? s0 * s : s0 * Math.sin(k * s) / k);
         }
@@ -234,7 +250,6 @@ public final class Wave {
                     : y0 * Math.cosh(k * s) + s0 * sinhOver(k, s);
         }
         // From both ends, because following a decaying wave from one end magnifies its rounding.
-        double y1 = psi[region];
         double t = w - s;
         double whole = -Math.expm1(-2 * k * w);
         double fromLeft = y0 * Math.exp(-k * s) / whole;

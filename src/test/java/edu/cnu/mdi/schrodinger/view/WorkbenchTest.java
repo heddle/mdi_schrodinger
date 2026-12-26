@@ -63,8 +63,8 @@ class WorkbenchTest {
         bench.tryEnergy(e2 + 0.1);
         bench.step(1);
         assertEquals(3, bench.level());
-        bench.tryEnergy(1e9);
-        assertEquals(5, bench.energy());
+        bench.tryEnergy(5);
+        assertFalse(bench.wave().isBound());
         bench.step(1);
         assertEquals(0, bench.level());
     }
@@ -81,6 +81,38 @@ class WorkbenchTest {
     }
 
     @Test
+    void aboveTheThresholdAWaveComesIn() {
+        bench.tryEnergy(5.5);
+        assertTrue(bench.wave() == null);
+        assertFalse(bench.beam().fromRight());
+        bench.comeFromRight(true);
+        assertTrue(bench.beam().fromRight() && bench.study().fromRight());
+        // With a plateau on the right, it has to come from the left, but the choice is remembered.
+        bench.edit("Change Potential", v -> v.withLevel(2, 6));
+        assertFalse(bench.beam().fromRight());
+        assertEquals(0, bench.beam().transmission());
+        bench.undo();
+        assertTrue(bench.beam().fromRight());
+        bench.nearestLevel();
+        assertEquals(4, bench.level());
+        assertTrue(bench.beam() == null);
+        bench.edit("Change Walls", v -> v.withWalls(true, true));
+        bench.tryEnergy(1e9);
+        assertTrue(bench.beam() == null);
+    }
+
+    @Test
+    void theScatteringViewSaysWhatHappens() {
+        for (int i = 11; i <= Study.LABS; i++) {
+            bench.open("Open Lab", Study.lab(i));
+            String text = ScatteringView.verdict(bench.potential(), bench.beam());
+            assertTrue(text.contains("A classical particle") || text.contains("classical particle could not"), text);
+        }
+        assertEquals("1.000e\u221205", ScatteringView.share(1e-5));
+        assertEquals("0.0000", ScatteringView.share(0));
+    }
+
+    @Test
     void scalesAreRound() {
         Scale s = Scale.around(-0.85, 0.85, 10);
         assertEquals(-1, s.low(), 1e-12);
@@ -90,6 +122,26 @@ class WorkbenchTest {
         assertEquals("0", Scale.plain(-0.0));
         assertEquals("0.3", Scale.plain(0.1 + 0.2));
         assertEquals(-2.5, Scale.parse(" \u22122.5"));
+    }
+
+    @Test
+    void zoomingAlwaysGetsSomewhere() {
+        Random random = new Random(5);
+        for (int trial = 0; trial < 200; trial++) {
+            double least = random.nextDouble() * 10 - 5;
+            Scale s = Scale.around(least, least + Math.pow(10, random.nextInt(6) - 2) * (1 + random.nextDouble()), 6);
+            double keep = least + random.nextDouble() * (s.high() - least);
+            for (int i = 0; i < 30; i++) {
+                boolean in = i < 15;
+                Scale next = s.zoomed(keep, in, least);
+                double factor = (next.high() - next.low()) / (s.high() - s.low());
+                assertTrue(in ? factor > 0.3 && factor < 0.8 : factor > 1.3 && factor < 3, "factor " + factor);
+                double slack = 1e-9 * Math.max(1, Math.abs(keep));
+                assertTrue(next.low() <= keep + slack && next.high() >= keep - slack, keep + " in " + next);
+                assertTrue(next.low() > least - next.step() - slack, least + " under " + next);
+                s = next;
+            }
+        }
     }
 
     /** Every plot and table must cope with whatever can be typed. */
@@ -115,7 +167,8 @@ class WorkbenchTest {
             bench.open("Open", new Study("", "", v, 1, 0));
             for (double share : new double[] { 0, 0.3, 1 }) {
                 bench.tryEnergy(bench.leastEnergy() + share * (bench.mostEnergy() - bench.leastEnergy()));
-                assertTrue(Double.isFinite(bench.wave().atEdge(1)), v.toString());
+                assertTrue(Double.isFinite(bench.solution().atEdge(1)), v.toString());
+                assertTrue((bench.wave() == null) != (bench.beam() == null));
                 for (WavePlot plot : List.of(plots.potential, plots.wave, plots.slope)) {
                     assertTrue(plot.getWorld().width > 0 && plot.getWorld().height > 0, v.toString());
                 }

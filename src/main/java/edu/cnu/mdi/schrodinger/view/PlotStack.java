@@ -6,6 +6,7 @@ import java.util.List;
 
 import javax.swing.JPanel;
 
+import edu.cnu.mdi.schrodinger.model.Beam;
 import edu.cnu.mdi.schrodinger.model.Potential;
 import edu.cnu.mdi.schrodinger.model.Wave;
 
@@ -68,17 +69,59 @@ final class PlotStack extends JPanel {
                 energyScale.high() + (energyScale.high() - energyScale.low()));
         potential.setTraces(List.of(new WavePlot.Trace(outline[0], outline[1], WavePlot.DARK, 2, false)));
 
-        Wave w = bench.wave();
+        if (bench.beam() != null) {
+            show(bench.beam());
+        } else {
+            show(bench.wave());
+        }
+    }
+
+    private void show(Wave w) {
         java.awt.Color color = w.isBound() ? WavePlot.BLUE : WavePlot.ORANGE;
         boolean density = bench.density();
         double[][] psi = density ? Sampler.density(w, xScale.low(), xScale.high())
                 : Sampler.wave(w, xScale.low(), xScale.high());
         double[][] dpsi = Sampler.slope(w, xScale.low(), xScale.high());
+        // Only a bound state is worth fitting in beyond the last edge. A trial runs away there.
+        Potential v = w.potential();
+        double last = w.isBound() ? Double.POSITIVE_INFINITY : v.edge(v.size() - 1);
+        // A trial needs room to be seen running off either way.
+        double room = w.isBound() ? 0.06 : 0.25;
         wave.getParameters().setYLabel(density ? "|\u03c8|\u00b2" : "\u03c8");
-        wave.setScales(xScale, yScale(psi, w, density));
+        wave.setScales(xScale, yScale(last, room, density, psi));
         wave.setTraces(List.of(new WavePlot.Trace(psi[0], psi[1], color, 2, false)));
-        slope.setScales(xScale, yScale(dpsi, w, false));
+        wave.setNames();
+        slope.setScales(xScale, yScale(last, room, false, dpsi));
         slope.setTraces(List.of(new WavePlot.Trace(dpsi[0], dpsi[1], color, 2, false)));
+    }
+
+    /** A wave that comes in from far away has a real and an imaginary part. */
+    private void show(Beam beam) {
+        double low = xScale.low();
+        double high = xScale.high();
+        boolean density = bench.density();
+        wave.getParameters().setYLabel(density ? "|\u03c8|\u00b2" : "\u03c8");
+        if (density) {
+            double[][] psi = Sampler.density(beam, low, high);
+            wave.setScales(xScale, yScale(Double.POSITIVE_INFINITY, 0.06, true, psi));
+            wave.setTraces(List.of(new WavePlot.Trace(psi[0], psi[1], WavePlot.GREEN, 2, false)));
+            wave.setNames();
+        } else {
+            double[][] re = Sampler.wave(beam.real(), low, high);
+            double[][] im = Sampler.wave(beam.imaginary(), low, high);
+            wave.setScales(xScale, yScale(Double.POSITIVE_INFINITY, 0.06, false, re, im));
+            wave.setTraces(parts(re, im));
+            wave.setNames("Real part", "Imaginary part");
+        }
+        double[][] re = Sampler.slope(beam.real(), low, high);
+        double[][] im = Sampler.slope(beam.imaginary(), low, high);
+        slope.setScales(xScale, yScale(Double.POSITIVE_INFINITY, 0.06, false, re, im));
+        slope.setTraces(parts(re, im));
+    }
+
+    private static List<WavePlot.Trace> parts(double[][] re, double[][] im) {
+        return List.of(new WavePlot.Trace(re[0], re[1], WavePlot.GREEN, 2, false),
+                new WavePlot.Trace(im[0], im[1], WavePlot.GRAY, 1.5f, false));
     }
 
     /** From the first edge to the last, with room at the open ends for the wave to die away. */
@@ -87,6 +130,11 @@ final class PlotStack extends JPanel {
         double fade = energies.isEmpty() || v.threshold() == Double.POSITIVE_INFINITY ? 0
                 : 1 / Math.sqrt(Math.max(1e-9, v.threshold() - energies.get(0)) / v.kinetic());
         double room = span > 0 ? Math.max(0.35 * span, Math.min(5 * fade, 1.5 * span)) : fade > 0 ? 6 * fade : 1;
+        if (energies.isEmpty() && v.threshold() < Double.POSITIVE_INFINITY) {
+            // Nothing is bound, so there should be room for a few waves to come in and go out.
+            double typical = 0.3 * (Workbench.beamTop(v) - v.threshold());
+            room = Math.max(0.6 * span, 3 * Math.PI / Math.sqrt(typical / v.kinetic()));
+        }
         double low = v.edge(0) - (v.leftWall() ? 0.08 * Math.max(span, room) : room);
         double high = v.edge(v.size() - 1) + (v.rightWall() ? 0.08 * Math.max(span, room) : room);
         return Scale.around(low, high, 10);
@@ -115,20 +163,19 @@ final class PlotStack extends JPanel {
         return Scale.around(low - room, high + room, 6);
     }
 
-    /** Fits a bound state, or the part of a trial up to the last edge, where it has not run away. */
-    private static Scale yScale(double[][] points, Wave w, boolean positive) {
-        Potential v = w.potential();
-        double last = v.edge(v.size() - 1);
+    /** Fits everything up to a place, with some room to spare. */
+    private static Scale yScale(double last, double share, boolean positive, double[][]... lines) {
         double least = 0;
         double most = 0;
-        for (int i = 0; i < points[0].length; i++) {
-            if (!Double.isNaN(points[1][i]) && (w.isBound() || points[0][i] <= last)) {
-                least = Math.min(least, points[1][i]);
-                most = Math.max(most, points[1][i]);
+        for (double[][] points : lines) {
+            for (int i = 0; i < points[0].length; i++) {
+                if (!Double.isNaN(points[1][i]) && points[0][i] <= last) {
+                    least = Math.min(least, points[1][i]);
+                    most = Math.max(most, points[1][i]);
+                }
             }
         }
-        // A trial needs room to be seen running off either way.
-        double room = Math.max(most - least, 1e-6) * (w.isBound() ? 0.06 : 0.25);
+        double room = Math.max(most - least, 1e-6) * share;
         return Scale.around(positive ? 0 : least - room, most + room, 4);
     }
 

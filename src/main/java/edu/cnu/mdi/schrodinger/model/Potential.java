@@ -124,6 +124,17 @@ public record Potential(Units units, double mass, boolean leftWall, boolean righ
         return lowest;
     }
 
+    /** The highest value of the potential, not counting walls and delta functions. */
+    public double highest() {
+        double highest = Double.NEGATIVE_INFINITY;
+        for (int i = 0; i <= size(); i++) {
+            if (level(i) != Double.POSITIVE_INFINITY) {
+                highest = Math.max(highest, level(i));
+            }
+        }
+        return highest;
+    }
+
     /** An energy no level lies below: all attractive deltas together would bind at least as deeply. */
     public double floor() {
         double pull = deltas.stream().mapToDouble(d -> Math.min(d, 0)).sum();

@@ -216,9 +216,9 @@ final class PotentialPlot extends WavePlot {
         Rectangle frame = getActiveBounds();
         FontMetrics fm = g2.getFontMetrics();
         boolean level = bench.level() > 0;
-        Color color = level ? BLUE : ORANGE;
+        Color color = level ? BLUE : bench.beam() != null ? GREEN : ORANGE;
         double e = bench.energy();
-        horizontal(g2, e, color, 2, !level);
+        horizontal(g2, e, color, 2, bench.wave() != null && !level);
         String unit = v.units().energy().isEmpty() ? "" : " " + v.units().energy();
         String label = (level ? "n = " + bench.level() + ", " : "") + "E = " + Scale.number(e) + unit;
         float y = (float) screenY(e);

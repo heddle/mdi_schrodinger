@@ -32,6 +32,29 @@ record Scale(double low, double high, double step, int decimals) {
         return new Scale(Math.floor(low / step + 1e-9) * step, Math.ceil(high / step - 1e-9) * step, step, decimals);
     }
 
+    /**
+     * A round range of five steps that is about half or twice as wide, and always really narrower or wider.
+     *
+     * @param center a value that stays in about the same place, if it is in the range
+     * @param least  a value the range should not go far below
+     */
+    Scale zoomed(double center, boolean in, double least) {
+        double width = high - low;
+        double target = width * (in ? 0.5 : 2) / 5;
+        double power = Math.pow(10, Math.floor(Math.log10(target)));
+        double best = power;
+        for (double round : new double[] { 2, 5, 10 }) {
+            if (Math.abs(Math.log(round * power / target)) < Math.abs(Math.log(best / target))) {
+                best = round * power;
+            }
+        }
+        // Rounding the start moves it by half a step at most, which is a tenth of the range.
+        double share = Math.max(0.1, Math.min(0.9, (center - low) / width));
+        double start = Math.max(Math.rint((center - share * 5 * best) / best), Math.floor(least / best + 1e-9));
+        int places = (int) Math.max(0, -Math.floor(Math.log10(best) + 1e-9));
+        return new Scale(start * best, (start + 5) * best, best, places);
+    }
+
     /** The number of steps from one end to the other. */
     int steps() {
         return (int) Math.round((high - low) / step);

@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "title": "Does the sign matter?",
+  "notes": "A repulsive delta function lets part of the wave through. Note T, then change α from 0.3 to −0.3, so that it attracts. What happens to T, and to the whole curve? At what energy is T one half? Compare it with the energy of the level that the attractive one holds.",
+  "units": "ELECTRON",
+  "mass": 1.0,
+  "leftWall": false,
+  "rightWall": false,
+  "edges": [
+    0.0
+  ],
+  "levels": [
+    0.0,
+    0.0
+  ],
+  "deltas": [
+    0.3
+  ],
+  "energy": 1.0
+}

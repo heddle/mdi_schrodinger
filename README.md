@@ -6,6 +6,8 @@ delta functions, and shows why the energies come out as they do. Built on
 
 ![Two attractive delta functions with the wavefunction, its slope and averages](docs/two-deltas.png)
 
+![A wave at a resonance between two barriers, with transmission against energy](docs/resonance.png)
+
 ## Run it
 
 You need Java 17 or later and Maven.
@@ -29,13 +31,17 @@ mvn compile exec:java
   infinite wall, where ψ is zero.
 - **Averages** gives the energies ⟨T⟩ and ⟨V⟩, ⟨x⟩, σx, σp and the chance of
   finding the particle in each region, including where E < V.
-- **Labs** has ten experiments to work through, from a box to energy bands.
+- **Scattering** sends in a wave from either side and plots how much gets through
+  at every energy, on a plain or a logarithmic scale. Raise the energy line above
+  the potential on either side and the main view shows that wave: real and
+  imaginary parts, or |ψ|². Zoom in to look closely at a resonance.
+- **Labs** has sixteen experiments to work through, from a box and tunneling to
+  resonances and energy bands.
 - Units are eV and nm with any mass, or ħ = m = 1.
 - Press the **i** button on a view for a page about it. Right-click a plot to
   save a picture.
 
-States that are not bound, transmission through barriers, and moving wave
-packets are not there yet.
+Moving wave packets are not there yet.
 
 ## Write a lab
 
@@ -46,7 +52,8 @@ packets are not there yet.
 | `title` | Shown at the top |
 | `notes` | What to do |
 | `level` | The level to start at, counting from 1 |
-| `energy` | A trial energy to start at instead of a level |
+| `energy` | An energy to start at instead of a level. Above the potential on either side it is a wave coming in |
+| `fromRight` | `true` if that wave comes in from the right |
 
 `edges` go from left to right. `levels` has the potential in each region, so it
 is one longer. `deltas` has the strength at each edge, as energy times length.
@@ -65,6 +72,11 @@ edges. Nothing is put on a grid.
   is most accurate. In a symmetric potential the states are exactly even or odd.
 - **Kinetic energy** comes from the square of the slope, which is right at walls
   and delta functions too, where the curvature is infinite.
+- **Narrow resonances are found.** Each one adds a zero to the solution inside the
+  potential, so counting zeros finds it even if it is far narrower than a pixel.
+  The transmission curve then gets more points wherever it is steep.
+- **Tunneling stays accurate.** A scattering wave is followed from the side it
+  leaves by, back to where it comes from, which is the way it grows in a barrier.
 
 At most 40 edges are allowed, and the first 30 levels are found.
 
@@ -75,7 +87,8 @@ mvn verify
 ```
 
 The solver is checked against textbook results and, for random potentials,
-against a separate grid method. Each lab is checked to do what its notes say.
+against a separate grid method. Transmission is checked in the same two ways, and
+T + R = 1 without being assumed. Each lab is checked to do what its notes say.
 
 The desktop check needs a display. It uses mouse events and saves screenshots
 in `target/`:

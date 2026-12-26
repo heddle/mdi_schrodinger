@@ -25,6 +25,7 @@ public final class DesktopSmoke {
     private static WellView view;
     private static EdgeView edge;
     private static AveragesView averages;
+    private static ScatteringView scattering;
 
     public static void main(String[] args) {
         // The window toolkit can keep the process alive, so always exit explicitly.
@@ -49,14 +50,20 @@ public final class DesktopSmoke {
                     edge = found;
                 } else if (frame instanceof AveragesView found) {
                     averages = found;
+                } else if (frame instanceof ScatteringView found) {
+                    scattering = found;
                 }
             }
         });
         Workbench bench = view.bench();
         for (int i = 1; i <= Study.LABS; i++) {
             Study lab = Study.lab(i);
-            edt(() -> bench.open("Open Lab", lab));
+            edt(() -> view.open("Open Lab", lab));
             screenshot("lab-" + i);
+            if (i > 10) {
+                checkScattering(i);
+                continue;
+            }
             check(edge.plot.names().size() == (i == 1 || i == 5 || i == 6 || i == 7 || i == 9 ? 3 : 2),
                     "legend of lab " + i + " " + edge.plot.names());
             check(edge.plot.getActiveBounds().contains(legend()), "legend in frame");
@@ -99,16 +106,66 @@ public final class DesktopSmoke {
         check(view.controls().problem.getText().contains("not a number"), "a reason is given");
         screenshot("edited");
 
+        edt(() -> view.open("Open Lab", Study.lab(4)));
+        settle();
         java.awt.Rectangle legend = legend();
-        drag(edge.plot, legend.x + 5, legend.y + 5, 40, 30);
+        // Toward the middle, because it cannot leave the frame.
+        int way = legend.x > edge.plot.getWidth() / 2 ? -40 : 40;
+        drag(edge.plot, legend.x + 5, legend.y + 5, way, 30);
         screenshot("legend-dragged");
-        check(legend().x == legend.x + 40 && legend().y == legend.y + 30, "the legend moved to " + legend());
-        for (Info info : new Info[] { new WellViewInfo(), new EdgeViewInfo(), new AveragesViewInfo() }) {
+        check(legend().x == legend.x + way && legend().y == legend.y + 30, "the legend moved to " + legend());
+        for (Info info : new Info[] { new WellViewInfo(), new EdgeViewInfo(), new AveragesViewInfo(),
+                new ScatteringViewInfo() }) {
             check(info.getAsHTML().length() > 500, "information");
         }
         edt(() -> app.setSize(1024, 640));
         settle();
         screenshot("small");
+    }
+
+    private static void checkScattering(int lab) throws Exception {
+        Workbench bench = view.bench();
+        check(bench.beam() != null && averages.rows.getRowCount() == 0, "a wave comes in, lab " + lab);
+        check(scattering.values[0].getText().equals(ScatteringView.share(bench.beam().transmission())), "T shown");
+        check(view.plots().wave.names().size() == 2, "both parts are named");
+        if (lab == 15) {
+            // Drag the line, which must keep the axis still, then click somewhere else.
+            WavePlot plot = scattering.plot;
+            double width = plot.getWorld().width;
+            double before = bench.energy();
+            drag(plot, (int) Math.round(plot.screenX(before)), 200, 30, 0);
+            check(bench.energy() > before && plot.getWorld().width == width, "the energy moved to " + bench.energy());
+            edt(() -> bench.tryEnergy(0.2703));
+            edt(() -> bench.showDensity(true));
+            screenshot("resonance");
+            edt(() -> scattering.log.doClick());
+            screenshot("logarithmic");
+            edt(() -> scattering.log.doClick());
+            edt(() -> bench.showDensity(false));
+            int x = (int) plot.screenX(6);
+            edt(() -> send(plot, MouseEvent.MOUSE_CLICKED, x, 200));
+            check(Math.abs(bench.energy() - 6) < 0.05, "clicked 6, got " + bench.energy());
+        }
+        if (lab == 16) {
+            WavePlot plot = scattering.plot;
+            double all = plot.getWorld().width;
+            for (int i = 0; i < 5; i++) {
+                edt(() -> scattering.zoomIn.doClick());
+            }
+            check(plot.getWorld().width < all / 20 && plot.getWorld().x < 1.87 && plot.getWorld().getMaxX() > 1.95,
+                    "zoomed in to " + plot.getWorld());
+            screenshot("first-band");
+            edt(() -> plot.dispatchEvent(new java.awt.event.MouseWheelEvent(plot, MouseEvent.MOUSE_WHEEL, 0, 0,
+                    150, 150, 0, false, java.awt.event.MouseWheelEvent.WHEEL_UNIT_SCROLL, 3, 1)));
+            check(plot.getWorld().width < all / 5 && plot.getWorld().width > all / 30, "wheel " + plot.getWorld());
+            edt(() -> scattering.showAll.doClick());
+            check(plot.getWorld().width == all, "all of it again");
+        }
+        if (lab == 12) {
+            edt(() -> scattering.side.setSelectedIndex(1));
+            check(bench.beam().fromRight(), "from the right");
+            screenshot("from-right");
+        }
     }
 
     private static void check(boolean condition, String what) {

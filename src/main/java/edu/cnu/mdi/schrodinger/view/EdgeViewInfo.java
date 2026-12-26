@@ -9,6 +9,8 @@ final class EdgeViewInfo extends Info {
                         + "table there.",
                 "The blue curve is \u03c8 close to the edge. The green dashed line has its slope just left of the edge, "
                         + "and the orange one its slope just right. If the slopes match, there is only one line.",
+                "For a wave from far away, which is complex, this shows its real part. The imaginary part has to match "
+                        + "in the same way.",
                 "Drag the legend if it is in the way.");
         section("What has to match",
                 "\u03c8 is always continuous. A jump would need infinite kinetic energy.",

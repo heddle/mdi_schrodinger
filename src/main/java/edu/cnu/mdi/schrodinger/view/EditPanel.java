@@ -91,7 +91,7 @@ final class EditPanel extends JPanel implements Scrollable {
         regions.setToolTipText("Double-click a value to change it");
         edges.setToolTipText("Double-click a value to change it");
         addEdge.setToolTipText("Splits the region chosen in the table, or the widest one");
-        slider.setToolTipText("Any energy up to where the particle can escape");
+        slider.setToolTipText("Any energy. Where the particle can escape, it is a wave coming in from far away.");
         for (JTable table : new JTable[] { regions, edges }) {
             table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
             table.putClientProperty("terminateEditOnFocusLost", Boolean.TRUE);
@@ -227,10 +227,13 @@ final class EditPanel extends JPanel implements Scrollable {
         bench.selectEdge(place);
     }
 
-    /** The top of the slider: in a box, not far above the first few levels, to keep it easy to use. */
+    /** The top of the slider: not far above the interesting energies, to keep it easy to use. */
     private double sliderTop() {
+        if (bench.potential().threshold() < Double.POSITIVE_INFINITY) {
+            return Math.max(Workbench.beamTop(bench.potential()), bench.energy());
+        }
         double top = bench.mostEnergy();
-        if (bench.potential().threshold() == Double.POSITIVE_INFINITY && bench.energies().size() > 8) {
+        if (bench.energies().size() > 8) {
             top = Math.max(bench.energies().get(7) * 1.02, bench.energy());
         }
         return top;
@@ -273,7 +276,9 @@ final class EditPanel extends JPanel implements Scrollable {
             levelCount.setText(box ? "Levels go on without end." : count == Workbench.MOST_LEVELS
                     ? "At least " + count + " bound states." : count == 0 ? "No bound states."
                     : count == 1 ? "1 bound state." : count + " bound states.");
-            state.setText(bench.level() > 0 ? "Level " + bench.level() + ": a bound state."
+            state.setText(bench.beam() != null
+                    ? "Scattering: T = " + ScatteringView.share(bench.beam().transmission())
+                    : bench.level() > 0 ? "Level " + bench.level() + ": a bound state."
                     : v.rightWall() ? "Not a level: \u03c8 misses 0 at the wall."
                     : "Not a level: \u03c8 runs away.");
             density.setSelected(bench.density());

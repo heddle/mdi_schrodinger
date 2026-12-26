@@ -107,7 +107,8 @@ class WavePlot extends PlotCanvas {
 
     /** The size of number that needs an exponent. A tiny one never does, because it stands for 0. */
     private static int exponent(Scale scale) {
-        return Math.max(Math.abs(scale.low()), Math.abs(scale.high())) >= 1e5 || scale.step() < 1e-4 ? 4 : 30;
+        double size = Math.max(Math.abs(scale.low()), Math.abs(scale.high()));
+        return size >= 1e5 || scale.step() < 1e-4 && size < 1e-2 ? 4 : 30;
     }
 
     void setTraces(List<Trace> newTraces) {

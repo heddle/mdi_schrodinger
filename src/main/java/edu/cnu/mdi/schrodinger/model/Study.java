@@ -20,12 +20,13 @@ import com.google.gson.JsonParseException;
  * @param notes     what to do with it, or empty
  * @param potential the potential
  * @param level     the level shown, counting from 1, or 0 to show a trial energy
- * @param energy    the trial energy, used if the level is 0
+ * @param energy    the energy tried, used if the level is 0. Above the threshold it is a wave coming in.
+ * @param fromRight whether such a wave comes in from the right, if it can
  */
-public record Study(String title, String notes, Potential potential, int level, double energy) {
+public record Study(String title, String notes, Potential potential, int level, double energy, boolean fromRight) {
 
     public static final int VERSION = 1;
-    public static final int LABS = 10;
+    public static final int LABS = 16;
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 
@@ -39,6 +40,23 @@ public record Study(String title, String notes, Potential potential, int level, 
         if (!Double.isFinite(energy)) {
             throw new IllegalArgumentException("The energy is not a sensible number.");
         }
+    }
+
+    public Study(String title, String notes, Potential potential, int level, double energy) {
+        this(title, notes, potential, level, energy, false);
+    }
+
+    /** The same potential, looked at in another way. */
+    public Study showing(int newLevel, double newEnergy) {
+        return new Study(title, notes, potential, newLevel, newEnergy, fromRight);
+    }
+
+    public Study withPotential(Potential newPotential) {
+        return new Study(title, notes, newPotential, level, energy, fromRight);
+    }
+
+    public Study withSide(boolean right) {
+        return new Study(title, notes, potential, level, energy, right);
     }
 
     /** What a file holds. Fields that are missing stay null. */
@@ -55,6 +73,7 @@ public record Study(String title, String notes, Potential potential, int level, 
         List<Double> deltas;
         Integer level;
         Double energy;
+        Boolean fromRight;
     }
 
     public String toJson() {
@@ -73,6 +92,9 @@ public record Study(String title, String notes, Potential potential, int level, 
             data.level = level;
         } else {
             data.energy = energy;
+        }
+        if (fromRight) {
+            data.fromRight = true;
         }
         return GSON.toJson(data) + "\n";
     }
@@ -102,7 +124,7 @@ public record Study(String title, String notes, Potential potential, int level, 
                     d.edges, d.levels, deltas);
             int level = d.level != null ? d.level : d.energy == null ? 1 : 0;
             return new Study(Objects.requireNonNullElse(d.title, ""), Objects.requireNonNullElse(d.notes, ""),
-                    potential, level, d.energy == null ? 0 : d.energy);
+                    potential, level, d.energy == null ? 0 : d.energy, Boolean.TRUE.equals(d.fromRight));
         } catch (JsonParseException e) {
             throw new IOException("The file is not valid JSON.", e);
         } catch (IllegalArgumentException e) {

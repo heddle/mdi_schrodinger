@@ -16,6 +16,7 @@ import javax.swing.JPanel;
 import javax.swing.SwingConstants;
 
 import edu.cnu.mdi.schrodinger.model.Potential;
+import edu.cnu.mdi.schrodinger.model.Solution;
 import edu.cnu.mdi.schrodinger.model.Wave;
 import edu.cnu.mdi.util.PropertyUtils;
 import edu.cnu.mdi.view.AbstractViewInfo;
@@ -31,6 +32,7 @@ public final class EdgeView extends BaseView {
     final WavePlot plot = new WavePlot("x", "\u03c8");
     /** Below: psi and its slope, on the left and right of the edge. */
     final JLabel[][] values = new JLabel[2][2];
+    private final JLabel[] names = { new JLabel(), new JLabel() };
     final JLabel verdict = new JLabel(" ", SwingConstants.CENTER);
     private boolean loading;
 
@@ -52,9 +54,8 @@ public final class EdgeView extends BaseView {
         table.add(new JLabel(""));
         table.add(new JLabel("Just left", SwingConstants.RIGHT));
         table.add(new JLabel("Just right", SwingConstants.RIGHT));
-        String[] names = { "\u03c8", "Slope \u03c8\u2032" };
         for (int row = 0; row < 2; row++) {
-            table.add(new JLabel(names[row]));
+            table.add(names[row]);
             for (int side = 0; side < 2; side++) {
                 values[row][side] = new JLabel(" ", SwingConstants.RIGHT);
                 table.add(values[row][side]);
@@ -86,21 +87,25 @@ public final class EdgeView extends BaseView {
 
     private void update() {
         Potential v = bench.potential();
-        Wave w = bench.wave();
+        Solution w = bench.solution();
         int i = bench.edge();
         loading = true;
         try {
-            List<String> names = new ArrayList<>();
+            List<String> places = new ArrayList<>();
             for (int k = 0; k < v.size(); k++) {
-                names.add("x = " + Scale.plain(v.edge(k)).replace('-', '\u2212')
+                places.add("x = " + Scale.plain(v.edge(k)).replace('-', '\u2212')
                         + (v.units().length().isEmpty() ? "" : " " + v.units().length())
                         + (v.isWall(k) ? " (wall)" : v.delta(k) != 0 ? " (delta)" : ""));
             }
-            edges.setModel(new DefaultComboBoxModel<>(names.toArray(new String[0])));
+            edges.setModel(new DefaultComboBoxModel<>(places.toArray(new String[0])));
             edges.setSelectedIndex(i);
         } finally {
             loading = false;
         }
+        // A wave from far away is complex, but its real part has to match by itself.
+        String psiName = bench.beam() != null ? "Real part of \u03c8" : "\u03c8";
+        names[0].setText(psiName);
+        names[1].setText(bench.beam() != null ? "Its slope" : "Slope \u03c8\u2032");
         double y = w.atEdge(i);
         double before = w.slopeBefore(i);
         double after = w.slopeAfter(i);
@@ -137,9 +142,9 @@ public final class EdgeView extends BaseView {
         plot.setScales(across, Scale.around(least - room, top + room, 5));
         plot.setTraces(traces);
         if (same) {
-            plot.setNames("\u03c8", "Slope, same on both sides");
+            plot.setNames(psiName, "Slope, same on both sides");
         } else {
-            plot.setNames("\u03c8", "Slope just left", "Slope just right");
+            plot.setNames(psiName, "Slope just left", "Slope just right");
         }
     }
 
@@ -150,7 +155,7 @@ public final class EdgeView extends BaseView {
     }
 
     /** How far to look on either side: not past the next edge, and not far enough to see many wiggles. */
-    private static double reach(Potential v, Wave w, int i) {
+    private static double reach(Potential v, Solution w, int i) {
         double reach = Double.POSITIVE_INFINITY;
         if (i > 0) {
             reach = v.edge(i) - v.edge(i - 1);
@@ -167,9 +172,9 @@ public final class EdgeView extends BaseView {
         return 0.5 * reach;
     }
 
-    static String verdict(Potential v, Wave w, int i) {
+    static String verdict(Potential v, Solution w, int i) {
         if (v.isWall(i)) {
-            boolean zero = i == 0 && v.leftWall() || w.isBound();
+            boolean zero = w.atEdge(i) == 0 || w instanceof Wave wave && wave.isBound();
             return zero ? "At an infinite wall \u03c8 is zero, and its slope may jump."
                     : "\u03c8 should be zero at this wall, but is not. This energy is not a level.";
         }

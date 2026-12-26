@@ -160,4 +160,97 @@ class StudyTest {
         double next = e.size() > 6 ? e.get(6) : 8;
         assertTrue(next - e.get(5) > e.get(5) - e.get(0), e.toString());
     }
+
+    private static double through(Potential v, double energy) {
+        return new Beam(v, energy, false).transmission();
+    }
+
+    /** The energies below a limit at which nearly everything gets through, or all but nothing is lost. */
+    private static List<Double> peaks(Potential v, double high, double least) {
+        Transmission curve = Transmission.between(v, v.threshold(), high);
+        double[] t = curve.transmission();
+        List<Double> peaks = new java.util.ArrayList<>();
+        for (int i = 1; i < t.length - 1; i++) {
+            if (t[i] >= t[i - 1] && t[i] > t[i + 1] && t[i] > least) {
+                peaks.add(curve.energies()[i]);
+            }
+        }
+        return peaks;
+    }
+
+    @Test
+    void theScatteringLabsStartWithAWaveComingIn() throws IOException {
+        for (int i = 11; i <= Study.LABS; i++) {
+            Study lab = Study.lab(i);
+            assertEquals(0, lab.level());
+            assertTrue(Beam.canEnter(lab.potential(), lab.energy(), lab.fromRight()));
+            Study turned = lab.withSide(true);
+            assertEquals(turned, Study.fromJson(turned.toJson()));
+        }
+    }
+
+    @Test
+    void lab11HalfWavesFitWhereEverythingGetsThrough() {
+        Potential barrier = Study.lab(11).potential();
+        assertEquals(barrier.highest() / 2, Study.lab(11).energy());
+        assertTrue(through(barrier, 0.5) > 0.1 && through(barrier, 0.5) < 0.3);
+        double oneHalfWave = 1 + barrier.kinetic() * Math.pow(Math.PI / 0.4, 2);
+        assertEquals(1, through(barrier, oneHalfWave), 1e-12);
+        double factor = through(barrier.withEdge(1, 1.0), 0.5) / through(barrier.withEdge(1, 0.9), 0.5);
+        double next = through(barrier.withEdge(1, 1.1), 0.5) / through(barrier.withEdge(1, 1.0), 0.5);
+        assertEquals(factor, next, 0.001);
+    }
+
+    @Test
+    void lab12LessIsThrownBackAtHigherEnergy() {
+        Potential step = Study.lab(12).potential();
+        assertEquals(1.2, Study.lab(12).energy());
+        assertEquals(0.1766, 1 - through(step, 1.2), 1e-4);
+        assertTrue(1 - through(step, 3) < 0.02);
+        assertEquals(through(step, 1.2), new Beam(step, 1.2, true).transmission(), 1e-14);
+    }
+
+    @Test
+    void lab13TheSignDoesNotMatter() {
+        Potential repels = Study.lab(13).potential();
+        Potential attracts = repels.withDelta(0, -0.3);
+        assertEquals(through(repels, 1), through(attracts, 1), 1e-14);
+        assertEquals(0.5, through(repels, -levels(attracts).get(0)), 1e-10);
+    }
+
+    @Test
+    void lab14SomeEnergiesDoNotSeeTheWell() {
+        Potential well = Study.lab(14).potential();
+        for (int halfWaves = 2; halfWaves <= 3; halfWaves++) {
+            assertEquals(1, through(well, -5 + well.kinetic() * Math.pow(halfWaves * Math.PI / 0.5, 2)), 1e-12);
+        }
+        assertTrue(through(well, 0.05) < 0.6);
+    }
+
+    @Test
+    void lab15TwoBarriersLetMoreThroughThanOne() {
+        Potential two = Study.lab(15).potential();
+        List<Double> peaks = peaks(two, 3, 0.9);
+        assertEquals(3, peaks.size());
+        List<Double> well = levels(Potential.finiteWell(Units.ELECTRON, 1, 5));
+        for (int i = 0; i < 3; i++) {
+            assertEquals(well.get(i), peaks.get(i), 0.01);
+            assertTrue(through(two.withLevel(3, 0), peaks.get(i)) < 0.2);
+        }
+    }
+
+    @Test
+    void lab16EveryLevelOfLab10IsAPeak() {
+        Potential six = Study.lab(16).potential();
+        List<Double> peaks = peaks(six, 5, 0.9);
+        List<Double> levels = levels(Study.lab(10).potential());
+        assertEquals(6, peaks.size());
+        for (int i = 0; i < 6; i++) {
+            assertEquals(levels.get(i), peaks.get(i), 0.001);
+        }
+        assertTrue(through(six, 4) < 1e-6);
+        // The fourth well is region 8: free space, then barriers and wells in turn.
+        assertEquals(0.0, six.level(8));
+        assertTrue(peaks(six.withLevel(8, 2), 5, 0.05).isEmpty());
+    }
 }

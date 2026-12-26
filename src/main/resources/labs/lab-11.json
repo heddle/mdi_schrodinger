@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "title": "Through a barrier",
+  "notes": "An electron comes in from the left with half the energy it needs to get over the barrier. Drag the green line across the plot in Scattering. What would a classical particle do at each energy? Above the barrier, where does everything get through, and how many half waves fit inside it there? Then tick Logarithmic and make the barrier thicker, 0.1 nm at a time.",
+  "units": "ELECTRON",
+  "mass": 1.0,
+  "leftWall": false,
+  "rightWall": false,
+  "edges": [
+    0.0,
+    0.4
+  ],
+  "levels": [
+    0.0,
+    1.0,
+    0.0
+  ],
+  "deltas": [
+    0.0,
+    0.0
+  ],
+  "energy": 0.5
+}

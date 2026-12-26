@@ -11,4 +11,6 @@ First version.
 - A close look at each edge, with a legend, showing what matches and what jumps.
 - Averages, uncertainties and probabilities.
 - Dragging edges, steps and the energy with the mouse, with undo and redo.
-- Ten labs, and saving potentials as JSON.
+- Scattering: waves from either side, transmission and reflection against energy
+  with every resonance found, and zooming in on them.
+- Sixteen labs, and saving potentials as JSON.
