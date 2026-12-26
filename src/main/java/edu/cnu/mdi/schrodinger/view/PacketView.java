@@ -412,6 +412,7 @@ public final class PacketView extends BaseView {
             return;
         }
         showHistory(v, result.t(), result.shares());
+        history.placeBoxesAfresh();
         scale();
         showWave();
         say(mix ? "Levels " + lower + " and " + (lower + 1) + ", half each. Alone, neither of them would move."

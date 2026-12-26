@@ -35,6 +35,8 @@ public final class EdgeView extends BaseView {
     private final JLabel[] names = { new JLabel(), new JLabel() };
     final JLabel verdict = new JLabel(" ", SwingConstants.CENTER);
     private boolean loading;
+    private int shownEdge = -1;
+    private int shownLevel = -1;
 
     EdgeView(Workbench bench) {
         super(PropertyUtils.TITLE, "At an Edge",
@@ -159,6 +161,13 @@ public final class EdgeView extends BaseView {
         plot.getParameters().setXLabel(v.units().length().isEmpty() ? "x" : "x (" + v.units().length() + ")");
         plot.setScales(across, Scale.around(least - room, top + room, 5));
         plot.setTraces(traces);
+        // Another edge or level is another picture. While the energy is dragged the legend should keep still.
+        int level = w instanceof Wave wave && wave.isBound() ? bench.study().level() : shownLevel;
+        if (i != shownEdge || level != shownLevel) {
+            shownEdge = i;
+            shownLevel = level;
+            plot.placeBoxesAfresh();
+        }
         if (same) {
             plot.setNames(psiName, "Slope, same on both sides");
         } else {

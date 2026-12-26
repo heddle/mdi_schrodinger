@@ -68,6 +68,7 @@ public final class DesktopSmoke {
             }
         });
         Workbench bench = view.bench();
+        java.awt.Rectangle[] places = new java.awt.Rectangle[11];
         for (int i = 1; i <= Study.LABS; i++) {
             Study lab = Study.lab(i);
             edt(() -> view.open("Open Lab", lab));
@@ -88,6 +89,14 @@ public final class DesktopSmoke {
                     "legend of lab " + i + " " + edge.plot.names());
             check(edge.plot.getActiveBounds().contains(legend()), "legend in frame");
             check(averages.rows.getRowCount() > 0 == lab.level() > 0, "averages of lab " + i);
+            places[i] = legend();
+        }
+        // The legend's place must not depend on what was open before.
+        for (int i = 10; i >= 1; i--) {
+            Study lab = Study.lab(i);
+            edt(() -> view.open("Open Lab", lab));
+            settle();
+            check(legend().equals(places[i]), "legend of lab " + i + " at " + legend() + ", before at " + places[i]);
         }
         edt(() -> {
             java.awt.Rectangle a = view.plots().potential.getActiveBounds();
@@ -134,6 +143,10 @@ public final class DesktopSmoke {
         drag(edge.plot, legend.x + 5, legend.y + 5, way, 30);
         screenshot("legend-dragged");
         check(legend().x == legend.x + way && legend().y == legend.y + 30, "the legend moved to " + legend());
+        java.awt.Point dragged = legend().getLocation();
+        edt(() -> view.open("Open Lab", Study.lab(2)));
+        settle();
+        check(legend().getLocation().equals(dragged), "a dragged legend stays, but it is at " + legend());
         for (Info info : new Info[] { new WellViewInfo(), new EdgeViewInfo(), new AveragesViewInfo(),
                 new ScatteringViewInfo(), new PacketViewInfo(), new BandsViewInfo() }) {
             check(info.getAsHTML().length() > 500, "information");

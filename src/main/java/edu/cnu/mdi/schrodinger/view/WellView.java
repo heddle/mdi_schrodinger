@@ -173,7 +173,12 @@ public final class WellView extends BaseView {
         bench.open(name, study);
         if (scatteringView != null) {
             scatteringView.showAll();
+            scatteringView.plot.placeBoxesAfresh();
         }
+        if (edgeView != null) {
+            edgeView.plot.placeBoxesAfresh();
+        }
+        plots.wave.placeBoxesAfresh();
         List<BaseView> wanted = new ArrayList<>();
         if (study.crystal() != null) {
             wanted.add(bandsView);

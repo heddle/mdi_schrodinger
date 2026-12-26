@@ -160,7 +160,10 @@ public final class BandsView extends BaseView {
             }
         });
         automatic.addActionListener(e -> bench.repeatEvery(null));
-        free.addActionListener(e -> draw());
+        free.addActionListener(e -> {
+            draw();
+            plot.placeBoxesAfresh();
+        });
         addComponentListener(new java.awt.event.ComponentAdapter() {
             @Override
             public void componentShown(java.awt.event.ComponentEvent e) {
@@ -238,6 +241,7 @@ public final class BandsView extends BaseView {
             }
         }
         draw();
+        plot.placeBoxesAfresh();
     }
 
     private void show(String text) {

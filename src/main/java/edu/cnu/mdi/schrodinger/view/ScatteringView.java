@@ -106,7 +106,10 @@ public final class ScatteringView extends BaseView {
                 bench.comeFromRight(side.getSelectedIndex() == 1);
             }
         });
-        log.addActionListener(e -> update());
+        log.addActionListener(e -> {
+            update();
+            plot.placeBoxesAfresh();
+        });
         zoomIn.addActionListener(e -> zoom(bench.energy(), true));
         showAll.addActionListener(e -> showAll());
         bench.addListener(this::update);
