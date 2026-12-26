@@ -59,7 +59,7 @@ public final class DesktopSmoke {
             screenshot("lab-" + i);
             check(edge.plot.names().size() == (i == 1 || i == 5 || i == 6 || i == 7 || i == 9 ? 3 : 2),
                     "legend of lab " + i + " " + edge.plot.names());
-            check(edge.plot.getActiveBounds().contains(edge.plot.legendBounds()), "legend in frame");
+            check(edge.plot.getActiveBounds().contains(legend()), "legend in frame");
             check(averages.rows.getRowCount() > 0 == lab.level() > 0, "averages of lab " + i);
         }
         edt(() -> {
@@ -99,10 +99,10 @@ public final class DesktopSmoke {
         check(view.controls().problem.getText().contains("not a number"), "a reason is given");
         screenshot("edited");
 
-        java.awt.Rectangle legend = edge.plot.legendBounds();
+        java.awt.Rectangle legend = legend();
         drag(edge.plot, legend.x + 5, legend.y + 5, 40, 30);
         screenshot("legend-dragged");
-        check(!edge.plot.legendBounds().equals(legend), "the legend moved");
+        check(legend().x == legend.x + 40 && legend().y == legend.y + 30, "the legend moved to " + legend());
         for (Info info : new Info[] { new WellViewInfo(), new EdgeViewInfo(), new AveragesViewInfo() }) {
             check(info.getAsHTML().length() > 500, "information");
         }
@@ -119,6 +119,13 @@ public final class DesktopSmoke {
 
     private static void edt(Runnable action) throws Exception {
         SwingUtilities.invokeAndWait(action);
+    }
+
+    /** Where sPlot has put the legend. Only sPlot itself can normally ask. */
+    private static java.awt.Rectangle legend() throws Exception {
+        java.lang.reflect.Method getter = edu.cnu.mdi.splot.plot.PlotCanvas.class.getDeclaredMethod("getLegend");
+        getter.setAccessible(true);
+        return ((java.awt.Rectangle) getter.invoke(edge.plot)).getBounds();
     }
 
     private static void settle() throws Exception {
