@@ -15,8 +15,10 @@ import javax.swing.SwingUtilities;
 
 import edu.cnu.mdi.desktop.Desktop;
 import edu.cnu.mdi.schrodinger.SchrodingerApp;
+import edu.cnu.mdi.schrodinger.model.Bands;
 import edu.cnu.mdi.schrodinger.model.Motion;
 import edu.cnu.mdi.schrodinger.model.Potential;
+import edu.cnu.mdi.schrodinger.model.Shape;
 import edu.cnu.mdi.schrodinger.model.Start;
 import edu.cnu.mdi.schrodinger.model.Study;
 import edu.cnu.mdi.schrodinger.model.Units;
@@ -31,6 +33,7 @@ public final class DesktopSmoke {
     private static AveragesView averages;
     private static ScatteringView scattering;
     private static PacketView packet;
+    private static BandsView bands;
 
     public static void main(String[] args) {
         // The window toolkit can keep the process alive, so always exit explicitly.
@@ -59,6 +62,8 @@ public final class DesktopSmoke {
                     scattering = found;
                 } else if (frame instanceof PacketView found) {
                     packet = found;
+                } else if (frame instanceof BandsView found) {
+                    bands = found;
                 }
             }
         });
@@ -66,6 +71,10 @@ public final class DesktopSmoke {
         for (int i = 1; i <= Study.LABS; i++) {
             Study lab = Study.lab(i);
             edt(() -> view.open("Open Lab", lab));
+            if (i > 22 && i != 24) {
+                checkSmooth(i);
+                continue;
+            }
             if (i > 16) {
                 checkMoving(i);
                 continue;
@@ -126,9 +135,10 @@ public final class DesktopSmoke {
         screenshot("legend-dragged");
         check(legend().x == legend.x + way && legend().y == legend.y + 30, "the legend moved to " + legend());
         for (Info info : new Info[] { new WellViewInfo(), new EdgeViewInfo(), new AveragesViewInfo(),
-                new ScatteringViewInfo(), new PacketViewInfo() }) {
+                new ScatteringViewInfo(), new PacketViewInfo(), new BandsViewInfo() }) {
             check(info.getAsHTML().length() > 500, "information");
         }
+        packetsWaitWhileCovered();
         oddPackets();
         edt(() -> view.open("Open Lab", Study.lab(18)));
         edt(packet::workOut);
@@ -182,6 +192,63 @@ public final class DesktopSmoke {
         }
     }
 
+    private static void checkSmooth(int lab) throws Exception {
+        Workbench bench = view.bench();
+        if (lab < 27) {
+            screenshot("lab-" + lab);
+            check(averages.rows.getRowCount() == (lab == 26 ? 0 : 9), "averages, lab " + lab);
+            if (lab == 23) {
+                edt(() -> view.controls().numbers[1].setText("4"));
+                edt(() -> view.controls().numbers[1].postActionEvent());
+                check(bench.potential().highest() == 4 && bench.canUndo(), "typed a rim");
+                edt(() -> view.controls().numbers[1].setText("-4"));
+                edt(() -> view.controls().numbers[1].postActionEvent());
+                check(view.controls().problem.getText().contains("more than 0"), "a reason is given");
+                edt(() -> view.controls().shape.setSelectedItem("Steps"));
+                check(!bench.potential().isSmooth() && view.controls().leftWall.isShowing(), "steps again");
+                for (Shape.Kind kind : Shape.Kind.values()) {
+                    edt(() -> view.controls().shape.setSelectedItem(kind));
+                    check(bench.study().shape().kind() == kind, "chose " + kind);
+                    screenshot("shape-" + kind.name());
+                }
+            }
+            return;
+        }
+        edt(bands::workOut);
+        check(bands.bands() != null && bands.rows.getRowCount() == 6, "bands of lab " + lab);
+        if (lab == 28) {
+            edt(() -> bands.free.doClick());
+        }
+        screenshot("lab-" + lab);
+        if (lab == 27) {
+            Bands.Band first = bands.bands().bands().get(0);
+            int y = (int) bands.plot.screenY((first.high() + bands.bands().bands().get(1).low()) / 2);
+            edt(() -> send(bands.plot, MouseEvent.MOUSE_CLICKED, bands.plot.getWidth() / 2, y));
+            check(bands.verdict.getText().contains("gap"), "in a gap, " + bands.verdict.getText());
+            edt(() -> bench.tryEnergy((first.low() + first.high()) / 2));
+            for (int i = 0; i < 6; i++) {
+                edt(() -> bands.zoomIn.doClick());
+            }
+            check(bands.plot.getWorld().height < 0.4 && bands.plot.getWorld().y < first.low()
+                    && bands.plot.getWorld().getMaxY() > first.high(), "zoomed in to " + bands.plot.getWorld());
+            screenshot("band");
+            edt(() -> bands.showAll.doClick());
+            check(bands.plot.getWorld().height > 20, "all of it again");
+            check(bands.verdict.getText().contains("in band 1"), "in a band, " + bands.verdict.getText());
+        }
+        if (lab == 28) {
+            edt(() -> bands.free.doClick());
+            edt(() -> bands.period.setText("2"));
+            edt(() -> bands.period.postActionEvent());
+            // This one waits for the view to notice by itself.
+            await(() -> bands.bands().period() == 2);
+            check(bands.bands().period() == 2, "typed a distance");
+            edt(() -> bench.edit("Change Walls", v -> v.withWalls(true, false)));
+            edt(bands::workOut);
+            check(bands.bands() == null && bands.verdict.getText().contains("wall"), "a reason is given");
+        }
+    }
+
     private static void checkMoving(int lab) throws Exception {
         Workbench bench = view.bench();
         edt(packet::workOut);
@@ -225,13 +292,39 @@ public final class DesktopSmoke {
             int x = (int) packet.plot.screenX(12);
             edt(() -> send(packet.plot, MouseEvent.MOUSE_CLICKED, x, packet.plot.getHeight() / 2));
             // This one waits for the view to notice by itself.
-            Thread.sleep(500);
+            await(() -> Math.abs(packet.motion().center() - 12) < 0.2);
             settle();
             check(Math.abs(packet.motion().center() - 12) < 0.2, "started at " + packet.motion().center());
             check(packet.motion().at(20).mean() < 9, "it moves toward the barrier");
             edt(() -> packet.side.setSelectedIndex(1));
             edt(packet::workOut);
             check(bench.study().fromRight() && packet.motion().center() > 1, "from the right");
+        }
+    }
+
+    /** Behind the others, the packet view must not work. In front, it must catch up without being told. */
+    private static void packetsWaitWhileCovered() throws Exception {
+        Workbench bench = view.bench();
+        edt(() -> view.open("Open Lab", Study.lab(26)));
+        settle();
+        Motion before = packet.motion();
+        edt(() -> bench.tryEnergy(0.7));
+        Thread.sleep(700);
+        settle();
+        check(packet.motion() == before, "a covered view does nothing");
+        edt(packet::toFront);
+        await(() -> packet.motion() != before);
+        check(packet.motion() != before && Math.abs(packet.motion().meanEnergy() - 0.7) < 0.05, "it catches up in front");
+    }
+
+    private static void await(java.util.function.BooleanSupplier ready) throws Exception {
+        for (int i = 0; i < 80; i++) {
+            boolean[] done = { false };
+            edt(() -> done[0] = ready.getAsBoolean());
+            if (done[0]) {
+                return;
+            }
+            Thread.sleep(50);
         }
     }
 
@@ -246,7 +339,7 @@ public final class DesktopSmoke {
                     java.util.List.of(0.0, size), java.util.List.of(high * random.nextDouble(), -high, high),
                     java.util.List.of(0.0, i % 3 == 0 ? -high * size : 0.0));
             Start start = new Start(i % 4 == 0 ? (Double) (size * (3 * random.nextDouble() - 1)) : null, null, i % 5 == 0);
-            edt(() -> bench.open("Open", new Study("", "", v, random.nextInt(3), high, random.nextBoolean(), start)));
+            edt(() -> bench.open("Open", new Study("", "", v, random.nextInt(3), high, random.nextBoolean(), start, null, null)));
             edt(packet::workOut);
             edt(() -> {
                 check(packet.motion() != null || packet.message.getText().length() > 40, "a wave or a reason, " + v);

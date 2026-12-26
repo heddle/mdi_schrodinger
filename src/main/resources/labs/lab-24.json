@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "title": "A packet that keeps its shape",
+  "notes": "A packet in a bowl, as wide as the lowest level. Play it. It swings from side to side without spreading, like a weight on a spring. How long does one swing take? Then give it a width of 0.35, and then 1.4: what does it do now? Start it closer to the middle: does the time change?",
+  "units": "NATURAL",
+  "mass": 1.0,
+  "shape": {
+    "kind": "BOWL",
+    "values": [
+      1.0,
+      20.0
+    ]
+  },
+  "level": 1,
+  "packet": {
+    "center": -2.0,
+    "width": 0.7071
+  }
+}

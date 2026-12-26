@@ -173,10 +173,24 @@ public final class Motion {
                     best = i;
                 }
             }
-            double room = best > 0 ? v.edge(best) - v.edge(best - 1)
+            // With its neighbors, as far as the energy reaches or nearly so.
+            double most = v.lowest() + 0.1 * (Math.min(v.threshold(), v.highest()) - v.lowest());
+            most = Math.max(most, energy);
+            int from = best;
+            int to = best;
+            while (best > 0 && from > 1 && v.level(from - 1) < most) {
+                from--;
+            }
+            while (best > 0 && to < n - 1 && v.level(to + 1) < most) {
+                to++;
+            }
+            double room = best > 0 ? v.edge(to) - v.edge(from - 1)
                     : 10 / Math.sqrt(Math.max(Math.abs(v.threshold() - energy), 1e-9) / c);
-            width = start.width() != null ? start.width() : room / 10;
-            center = start.center() != null ? start.center() : best > 0 ? v.edge(best) - room / 2 : first;
+            center = start.center() != null ? start.center() : best > 0 ? v.edge(to) - room / 2 : first;
+            // Some wavelengths wide, but with room to move. Against a sharp edge it needs more than on a slope.
+            double wave = 2 / Math.sqrt(Math.max(energy - v.level(v.regionAt(center)), 1e-9) / c);
+            width = start.width() != null ? start.width()
+                    : Math.max(room / 10, Math.min(wave, room / (v.isSmooth() ? 3 : 8)));
         }
         if (v.leftWall()) {
             center = Math.max(center, first + Math.min(width, 0.05 * Math.max(v.span(), width)));
@@ -198,7 +212,7 @@ public final class Motion {
             // Long enough for a packet in an empty box to come back together.
             duration = round(1.05 * 2 * v.units().hbar() * v.span() * v.span() / (Math.PI * c), true);
         } else {
-            double room = passes ? 9 * width : Math.max(4 * width, v.span());
+            double room = passes ? 9 * width : Math.max(4 * width, (v.isSmooth() ? 0.1 : 1) * v.span());
             low = v.leftWall() ? first - 0.05 * (v.span() + room) : Math.min(first - room, center - 4 * width);
             high = v.rightWall() ? last + 0.05 * (v.span() + room) : Math.max(last + room, center + 4 * width);
             pace = (high - low) / speed;
@@ -374,7 +388,7 @@ public final class Motion {
             double tail = 22 / Math.max(k, 1e-9);
             double from = region > 0 ? u.edge(region - 1) : u.edge(0) - tail;
             double to = region < u.size() ? u.edge(region) : u.edge(u.size() - 1) + tail;
-            int panels = (int) Math.min(5000, 2 + Math.ceil(k * (to - from) / 6));
+            int panels = (int) Math.min(5000, (u.isSmooth() ? 0 : 2) + Math.ceil(Math.max(k * (to - from), 1e-9) / 6));
             double half = (to - from) / panels / 2;
             for (int p = 0; p < panels; p++) {
                 double middle = from + (2 * p + 1) * half;

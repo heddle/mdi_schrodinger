@@ -28,6 +28,7 @@ import javax.swing.JPanel;
 import javax.swing.JTextField;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
+import javax.swing.SwingWorker;
 import javax.swing.Timer;
 
 import edu.cnu.mdi.schrodinger.model.Motion;
@@ -48,6 +49,19 @@ public final class PacketView extends BaseView {
     private record Key(Potential potential, double energy, int level, boolean right, Start start) {
     }
 
+    /**
+     * What is worked out for a key.
+     *
+     * @param motion  the motion, or null if there is none
+     * @param problem the reason why there is none
+     * @param t       times, from the start to the end
+     * @param shares  the shares left, inside and right at each time, but the mean position first if it starts inside
+     * @param highest the most that the density ever gets to
+     */
+    private record Result(Key key, boolean mix, int lower, Motion motion, String problem, double[] t, double[][] shares,
+            double highest) {
+    }
+
     private final transient Workbench bench;
     final WavePlot plot = new WavePlot("x", "|\u03c8|\u00b2");
     final WavePlot history = new WavePlot("t", "Probability");
@@ -65,11 +79,12 @@ public final class PacketView extends BaseView {
     final JLabel message = new JLabel(" ", SwingConstants.CENTER);
 
     /** Waits until the potential has stopped changing before working everything out. */
-    private final Timer settled = new Timer(150, e -> workOut());
+    private final Timer settled = new Timer(150, e -> workOutLater());
     private final Timer clock = new Timer(33, e -> tick());
     private long lastTick;
     private transient Key shown;
     private transient Motion motion;
+    private transient SwingWorker<Result, Void> worker;
     private double time;
     private double highest;
     private boolean loading;
@@ -263,33 +278,113 @@ public final class PacketView extends BaseView {
     private void update() {
         if (!key().equals(shown)) {
             stop();
-            settled.restart();
+            // Behind other views it would be work for nothing. It catches up when it is next painted.
+            if (isSeen()) {
+                settled.restart();
+            }
         }
+    }
+
+    /** Whether any of this view can be seen past the views in front of it. */
+    private boolean isSeen() {
+        if (!isVisible() || getParent() == null) {
+            return false;
+        }
+        for (int i = 0; i <= 8; i++) {
+            for (int j = 0; j <= 8; j++) {
+                int x = getX() + 2 + (getWidth() - 5) * i / 8;
+                int y = getY() + 2 + (getHeight() - 5) * j / 8;
+                if (getParent().getComponentAt(x, y) == this) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** Works out the motion in the background, if anything has changed, and shows it when it is ready. */
+    private void workOutLater() {
+        Key key = key();
+        // It may have been painted for a moment only, while other views moved in front of it.
+        if (key.equals(shown) || worker != null || !isSeen()) {
+            return;
+        }
+        List<Double> energies = bench.energies();
+        say("Working it out\u2026");
+        worker = new SwingWorker<>() {
+            @Override
+            protected Result doInBackground() {
+                return solve(key, energies);
+            }
+
+            @Override
+            protected void done() {
+                worker = null;
+                if (!key().equals(key)) {
+                    // Something changed in the meantime.
+                    update();
+                } else if (!key.equals(shown)) {
+                    try {
+                        show(get());
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    } catch (java.util.concurrent.ExecutionException e) {
+                        throw new IllegalStateException(e.getCause());
+                    }
+                }
+            }
+        };
+        worker.execute();
     }
 
     /** Works out the motion now, if anything has changed. */
     void workOut() {
         settled.stop();
         Key key = key();
-        if (key.equals(shown) || !isVisible()) {
-            return;
+        if (!key.equals(shown)) {
+            show(solve(key, bench.energies()));
         }
+    }
+
+    private static Result solve(Key key, List<Double> energies) {
+        boolean mix = key.start().mix() && energies.size() > 1;
+        int lower = Math.max(1, Math.min(key.level(), energies.size() - 1));
+        Motion m;
+        try {
+            m = mix ? Motion.mix(key.potential(), lower, energies)
+                    : Motion.packet(key.potential(), key.energy(), key.right(), key.start());
+        } catch (IllegalArgumentException e) {
+            return new Result(key, mix, lower, null, e.getMessage(), null, null, 0);
+        }
+        int count = (int) Math.max(150, Math.min(600, 20 * m.duration() / m.pace()));
+        double[] t = new double[count + 1];
+        double[][] y = new double[3][count + 1];
+        double[] most = new double[count + 1];
+        IntStream.rangeClosed(0, count).parallel().forEach(i -> {
+            t[i] = m.duration() * i / count;
+            Motion.Snapshot s = m.at(t[i]);
+            y[0][i] = m.kind() == Motion.Kind.PASSING ? s.left() : s.mean();
+            y[1][i] = s.inside();
+            y[2][i] = s.right();
+            for (int p = 0; p < s.re().length; p++) {
+                most[i] = Math.max(most[i], s.re()[p] * s.re()[p] + s.im()[p] * s.im()[p]);
+            }
+        });
+        return new Result(key, mix, lower, m, null, t, y, java.util.Arrays.stream(most).max().orElse(1));
+    }
+
+    private void show(Result result) {
+        Key key = result.key();
         shown = key;
         stop();
         time = 0;
         Potential v = key.potential();
-        boolean mix = key.start().mix() && bench.energies().size() > 1;
-        String problem = null;
-        try {
-            motion = mix ? Motion.mix(v, Math.max(1, Math.min(key.level(), bench.energies().size() - 1)), bench.energies())
-                    : Motion.packet(v, key.energy(), key.right(), key.start());
-        } catch (IllegalArgumentException e) {
-            motion = null;
-            problem = e.getMessage();
-        }
+        boolean mix = result.mix();
+        int lower = result.lower();
+        motion = result.motion();
+        highest = result.highest();
         loading = true;
         try {
-            int lower = Math.max(1, Math.min(key.level(), bench.energies().size() - 1));
             kind.setEnabled(bench.energies().size() > 1);
             kind.setSelectedIndex(mix ? 1 : 0);
             kind.setToolTipText(mix ? "Levels " + lower + " and " + (lower + 1) + ", half each" : null);
@@ -313,13 +408,12 @@ public final class PacketView extends BaseView {
             plot.setTraces(List.of());
             history.setTraces(List.of());
             history.setNames();
-            say(problem);
+            say(result.problem());
             return;
         }
-        showHistory(v);
+        showHistory(v, result.t(), result.shares());
         scale();
         showWave();
-        int lower = Math.max(1, Math.min(key.level(), bench.energies().size() - 1));
         say(mix ? "Levels " + lower + " and " + (lower + 1) + ", half each. Alone, neither of them would move."
                 : motion.kind() == Motion.Kind.PASSING
                         ? "Press Play, or drag the green line. Click in the upper plot to start somewhere else."
@@ -344,24 +438,9 @@ public final class PacketView extends BaseView {
         return motion != null && motion.kind() == Motion.Kind.PASSING;
     }
 
-    /** Plots how the wave gets on over the whole time, and finds how high it ever gets. */
-    private void showHistory(Potential v) {
-        int count = (int) Math.max(150, Math.min(600, 20 * motion.duration() / motion.pace()));
-        double[] t = new double[count + 1];
-        double[][] y = new double[3][count + 1];
-        double[] most = new double[count + 1];
+    /** Plots how the wave gets on over the whole time. */
+    private void showHistory(Potential v, double[] t, double[][] y) {
         Motion m = motion;
-        IntStream.rangeClosed(0, count).parallel().forEach(i -> {
-            t[i] = m.duration() * i / count;
-            Motion.Snapshot s = m.at(t[i]);
-            y[0][i] = passing() ? s.left() : s.mean();
-            y[1][i] = s.inside();
-            y[2][i] = s.right();
-            for (int p = 0; p < s.re().length; p++) {
-                most[i] = Math.max(most[i], s.re()[p] * s.re()[p] + s.im()[p] * s.im()[p]);
-            }
-        });
-        highest = java.util.Arrays.stream(most).max().orElse(1);
         Scale across = Scale.around(0, m.duration(), 6);
         if (passing()) {
             List<WavePlot.Trace> traces = new ArrayList<>();
@@ -483,24 +562,32 @@ public final class PacketView extends BaseView {
 
     /** Sketches the potential with an energy scale of its own, in the lower part of the plot. */
     private void drawBehind(Graphics2D g2) {
+        if (!key().equals(shown) && !settled.isRunning() && worker == null) {
+            settled.restart();
+        }
         if (motion == null) {
             return;
         }
         Potential v = shown.potential();
         Rectangle frame = plot.getActiveBounds();
         double least = Math.min(v.lowest(), motion.meanEnergy());
-        double most = Math.max(v.highest(), motion.meanEnergy());
+        // One that climbs up a wall would leave no room for the rest.
+        double top = v.isSmooth() && v.leftWall() ? v.threshold() + 0.4 * (v.threshold() - v.lowest()) : v.highest();
+        double most = Math.max(top, motion.meanEnergy());
         double size = Math.max(most - least, 1e-9);
         double bottom = frame.y + frame.height;
-        for (int region = 0; region <= v.size(); region++) {
+        if (v.isSmooth()) {
+            PotentialPlot.fill(g2, plot, v, e -> bottom - frame.height * (0.08 + 0.55 * (e - least) / size));
+        }
+        for (int region = 0; region <= v.size() && !v.isSmooth(); region++) {
             double left = region == 0 ? frame.x : plot.screenX(v.edge(region - 1));
             double right = region == v.size() ? frame.x + frame.width : plot.screenX(v.edge(region));
             boolean wall = v.level(region) == Double.POSITIVE_INFINITY;
-            double top = wall ? frame.y : bottom - frame.height * (0.08 + 0.55 * (v.level(region) - least) / size);
+            double upTo = wall ? frame.y : bottom - frame.height * (0.08 + 0.55 * (v.level(region) - least) / size);
             g2.setColor(wall ? new Color(0xa0aec0) : new Color(0xe2e8f0));
             // A narrow barrier must not vanish between two pixels.
-            g2.fill(new Rectangle2D.Double(left, top, Math.max(region > 0 && region < v.size() ? 1.5 : 0, right - left),
-                    bottom - top));
+            g2.fill(new Rectangle2D.Double(left, upTo, Math.max(region > 0 && region < v.size() ? 1.5 : 0, right - left),
+                    bottom - upTo));
         }
         Rectangle2D world = plot.getWorld();
         double[][] line = PotentialPlot.outline(v, world.getMinX(), world.getMaxX(), most + 10 * size);

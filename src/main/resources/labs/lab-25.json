@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "title": "Vibrations of hydrogen",
+  "notes": "The two atoms of a hydrogen molecule, held together by a bond. x is how much the bond is stretched, and the mass is half that of a proton. How far apart are levels 1 and 2? Light with 0.516 eV shakes a real molecule. Why do the levels crowd together near the top? How much energy does it take to break the bond from the lowest level? The real molecule has 15 levels, a few less than this simple formula.",
+  "units": "ELECTRON",
+  "mass": 918.076,
+  "shape": {
+    "kind": "MORSE",
+    "values": [
+      4.75,
+      0.0513
+    ]
+  },
+  "level": 1
+}

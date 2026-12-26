@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "title": "Heavy and light electrons",
+  "notes": "A smooth crystal. In the lowest band an electron hops only now and then from one well to the next, and moves as if it were very heavy. How does its mass at the bottom of a band change from band to band? Lower V₀ to 1, so that the wells are shallow. Which gap is left, and what is the mass in the lowest band now?",
+  "units": "ELECTRON",
+  "mass": 1.0,
+  "shape": {
+    "kind": "ROW",
+    "values": [
+      8.0,
+      0.6,
+      6.0
+    ]
+  },
+  "level": 1,
+  "crystal": {}
+}

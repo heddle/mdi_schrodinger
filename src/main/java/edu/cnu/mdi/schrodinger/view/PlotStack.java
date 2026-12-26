@@ -43,7 +43,7 @@ final class PlotStack extends JPanel {
             plot.setDecorations(g -> {
                 Potential v = bench.potential();
                 plot.horizontal(g, 0, new java.awt.Color(0xcbd5e0), 1, false);
-                for (int i = 0; i < v.size(); i++) {
+                for (int i = 0; i < v.size() && !v.isSmooth(); i++) {
                     boolean chosen = i == bench.edge();
                     plot.vertical(g, v.edge(i), chosen ? WavePlot.PURPLE : new java.awt.Color(0xcbd5e0),
                             chosen ? 1.5f : 1, true);
@@ -135,9 +135,34 @@ final class PlotStack extends JPanel {
             double typical = 0.3 * (Workbench.beamTop(v) - v.threshold());
             room = Math.max(0.6 * span, 3 * Math.PI / Math.sqrt(typical / v.kinetic()));
         }
+        if (v.isSmooth()) {
+            // Its ends are flat, and there is not much to see there.
+            double[] ends = interesting(v);
+            double width = ends[1] - ends[0];
+            room = (energies.isEmpty() ? 0.6 : 0.25) * width;
+            return Scale.around(v.leftWall() ? v.edge(0) - 0.08 * width : ends[0] - room, ends[1] + room, 10);
+        }
         double low = v.edge(0) - (v.leftWall() ? 0.08 * Math.max(span, room) : room);
         double high = v.edge(v.size() - 1) + (v.rightWall() ? 0.08 * Math.max(span, room) : room);
         return Scale.around(low, high, 10);
+    }
+
+    /** Where a smooth potential starts and stops being different from its flat ends. */
+    private static double[] interesting(Potential v) {
+        double small = 1e-3 * (Math.max(v.highest(), v.threshold()) - v.lowest());
+        if (v.leftWall()) {
+            small = 1e-3 * (v.threshold() - v.lowest());
+        }
+        int n = v.size();
+        int first = 1;
+        while (!v.leftWall() && first < n - 1 && Math.abs(v.level(first) - v.level(0)) < small) {
+            first++;
+        }
+        int last = n - 1;
+        while (last > first && Math.abs(v.level(last) - v.level(n)) < small) {
+            last--;
+        }
+        return new double[] { v.edge(first - 1), v.edge(last) };
     }
 
     /** From the bottom of the potential or the lowest level to the top, or a few levels up in a box. */
@@ -150,6 +175,10 @@ final class PlotStack extends JPanel {
             if (v.level(region) != Double.POSITIVE_INFINITY) {
                 high = Math.max(high, v.level(region));
             }
+        }
+        if (v.isSmooth() && v.leftWall()) {
+            // It may climb far up the wall, where there is nothing to see.
+            high = Math.min(high, v.threshold() + 0.4 * (v.threshold() - v.lowest()));
         }
         if (!energies.isEmpty()) {
             low = Math.min(low, energies.get(0));

@@ -14,6 +14,7 @@ import javax.swing.SwingUtilities;
 import org.junit.jupiter.api.Test;
 
 import edu.cnu.mdi.schrodinger.model.Potential;
+import edu.cnu.mdi.schrodinger.model.Shape;
 import edu.cnu.mdi.schrodinger.model.Study;
 import edu.cnu.mdi.schrodinger.model.Units;
 
@@ -119,6 +120,26 @@ class WorkbenchTest {
             bench.open("Open Lab", lab);
             assertEquals(lab, bench.study(), "lab " + i);
         }
+    }
+
+    @Test
+    void aShapeCanBeChangedAndLeftAgain() {
+        Potential steps = bench.potential();
+        for (Shape.Kind kind : Shape.Kind.values()) {
+            bench.reshape("Change Shape", kind.example(bench.potential().units()));
+            assertTrue(bench.potential().isSmooth());
+            bench.edit("Change Mass", v -> v.withMass(3));
+            assertEquals(3, bench.potential().mass());
+            assertEquals(kind, bench.study().shape().kind());
+            assertThrows(IllegalArgumentException.class, () -> bench.edit("Change Walls", v -> v.withWalls(true, true)));
+            bench.edit("Change Mass", v -> v.withMass(1));
+        }
+        bench.undo();
+        bench.undo();
+        bench.redo();
+        assertEquals(3, bench.potential().mass());
+        bench.reshape("Change Shape", null);
+        assertEquals(steps, bench.potential());
     }
 
     @Test

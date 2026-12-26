@@ -262,7 +262,8 @@ class StudyTest {
     @Test
     void theMovingLabsSayHowTheyStart() throws IOException {
         for (int i = 1; i <= Study.LABS; i++) {
-            assertEquals(i > 16, Study.lab(i).packet() != null);
+            assertEquals(i >= 17 && i <= 22 || i == 24, Study.lab(i).packet() != null);
+            assertEquals(i >= 27, Study.lab(i).crystal() != null);
         }
         Study changed = Study.lab(1).withPacket(new Start(0.5, null, false));
         assertEquals(changed, Study.fromJson(changed.toJson()));
@@ -333,5 +334,99 @@ class StudyTest {
         assertEquals(0.05, motion.at(11.0).sigma(), 0.01);
         assertEquals(0.3, motion.at(11.0).mean(), 0.05);
         assertEquals(0.7, motion.at(5.5).mean(), 0.05);
+    }
+
+    @Test
+    void lab23TheTopLevelsNoticeTheRim() {
+        Study lab = Study.lab(23);
+        List<Double> levels = levels(lab.potential());
+        assertEquals(0.5, levels.get(0), 1e-5);
+        for (int n = 1; n < 6; n++) {
+            assertEquals(1, levels.get(n) - levels.get(n - 1), 1e-3);
+        }
+        List<Double> low = levels(lab.shape().with(1, 4).potential(Units.NATURAL, 1));
+        assertEquals(1, low.get(1) - low.get(0), 0.02);
+        assertTrue(low.get(low.size() - 1) - low.get(low.size() - 2) < 0.97);
+    }
+
+    @Test
+    void lab24ItSwingsWithoutSpreading() {
+        Study lab = Study.lab(24);
+        Motion motion = packet(lab, lab.packet());
+        assertTrue(motion.duration() > 4 * Math.PI);
+        for (double t = 0; t < 7; t += 0.7) {
+            assertEquals(Math.sqrt(0.5), motion.at(t).sigma(), 1e-3);
+            assertEquals(-2 * Math.cos(t), motion.at(t).mean(), 1e-3);
+        }
+        // Started anywhere, it is back after the same time.
+        assertEquals(-1, packet(lab, lab.packet().withCenter(-1.0)).at(2 * Math.PI).mean(), 1e-3);
+        for (double width : new double[] { 0.35, 1.4 }) {
+            Motion breathing = packet(lab, lab.packet().withWidth(width));
+            double quarter = breathing.at(Math.PI / 2).sigma() / breathing.at(0).sigma();
+            assertTrue(width < 0.7 ? quarter > 3 : quarter < 0.4);
+            assertEquals(width, breathing.at(Math.PI).sigma(), 0.01);
+        }
+    }
+
+    @Test
+    void lab25TheMoleculeIsLikeTheRealOne() {
+        List<Double> levels = levels(Study.lab(25).potential());
+        assertEquals(0.516, levels.get(1) - levels.get(0), 0.001);
+        assertEquals(17, levels.size());
+        assertTrue(levels.get(16) - levels.get(15) < 0.1);
+        // The measured value is 4.478 eV.
+        assertEquals(4.48, 4.75 - levels.get(0), 0.01);
+    }
+
+    @Test
+    void lab26OneThreeAndSixThrowNothingBack() {
+        Study lab = Study.lab(26);
+        for (double e : new double[] { 0.01, 0.3, 2 }) {
+            for (double depth : new double[] { -1, -3, -6 }) {
+                assertEquals(1, through(lab.shape().with(0, depth).potential(Units.NATURAL, 1), e), 1e-4);
+            }
+        }
+        assertTrue(through(lab.shape().with(0, -2).potential(Units.NATURAL, 1), 0.05) < 0.9);
+    }
+
+    @Test
+    void lab27SixLevelsNearlyFillTheFirstBand() {
+        Study lab = Study.lab(27);
+        assertEquals(Study.lab(10).potential(), lab.potential());
+        Bands.Cell cell = Bands.cell(lab);
+        assertEquals(0.6, cell.period(), 1e-12);
+        Bands.Band first = new Bands(cell, 3).bands().get(0);
+        List<Double> levels = levels(lab.potential());
+        assertTrue(levels.get(0) > first.low() && levels.get(5) < first.high() && levels.get(6) > first.high());
+        assertTrue(levels.get(5) - levels.get(0) > 0.8 * (first.high() - first.low()));
+    }
+
+    @Test
+    void lab28StrongerDeltasOpenWiderGaps() {
+        Study lab = Study.lab(28);
+        double last = -1;
+        for (double strength : new double[] { 0, 0.3, 1 }) {
+            Bands comb = new Bands(Bands.cell(lab.withPotential(lab.potential().withDelta(0, strength))), 3);
+            double gap = comb.bands().get(1).low() - comb.bands().get(0).high();
+            assertTrue(strength == 0 ? Math.abs(gap) < 1e-6 : gap > last + 0.1);
+            last = gap;
+        }
+        Potential attracts = lab.potential().withDelta(0, -0.3);
+        Bands.Band band = new Bands(Bands.cell(lab.withPotential(attracts)), 1).bands().get(0);
+        double alone = levels(attracts).get(0);
+        assertTrue(alone > band.low() && alone < band.high());
+    }
+
+    @Test
+    void lab29OnlyTheFirstGapStaysOpen() {
+        Study lab = Study.lab(29);
+        List<Bands.Band> deep = new Bands(Bands.cell(lab), 3).bands();
+        assertTrue(deep.get(0).lowMass() > 3 && deep.get(1).lowMass() < 1, deep.get(0).lowMass() + " " + deep.get(1).lowMass());
+        List<Bands.Band> shallow = new Bands(Bands.cell(lab.withShape(lab.shape().with(0, 1), Units.ELECTRON, 1)), 3)
+                .bands();
+        assertEquals(1, shallow.get(0).lowMass(), 0.2);
+        double first = shallow.get(1).low() - shallow.get(0).high();
+        assertEquals(0.5, first, 0.05);
+        assertTrue(shallow.get(2).low() - shallow.get(1).high() < 0.1 * first);
     }
 }

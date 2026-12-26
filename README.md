@@ -10,6 +10,8 @@ delta functions, and shows why the energies come out as they do. Built on
 
 ![A wave packet partly caught between two barriers](docs/packet.png)
 
+![The energy bands of a comb of delta functions](docs/bands.png)
+
 ## Run it
 
 You need Java 17 or later and Maven.
@@ -20,7 +22,7 @@ mvn compile exec:java
 
 ## What it does
 
-- **Potentials** are constant in pieces. Each edge can have a delta function, and
+- **Potentials** are made of steps. Each edge can have a delta function, and
   each end can be an infinite wall. Drag edges and steps with the mouse or type
   numbers.
 - **Levels** are drawn on the potential. Click one to see its wavefunction and
@@ -40,8 +42,12 @@ mvn compile exec:java
 - **Wave Packet** lets time run. Send a packet at the potential, or mix two
   levels, then play it or drag to any time, back as well as forward. It shows how
   much is on either side, next to what scattering predicts.
-- **Labs** has 22 experiments to work through, from a box and tunneling to
-  resonances, energy bands, and packets that fall apart and come back.
+- **Smooth potentials** too: a harmonic bowl, a molecule, Gaussian and 1/cosh²
+  wells or bumps, a double well, a ramp, and a row of smooth wells.
+- **Bands** repeats the potential without end, as in a crystal, and shows its
+  energy bands, gaps and effective masses.
+- **Labs** has 29 experiments to work through, from a box and tunneling to
+  resonances, moving packets, a vibrating molecule, and energy bands.
 - Units are eV and nm with any mass, or ħ = m = 1.
 - Press the **i** button on a view for a page about it. Right-click a plot to
   save a picture.
@@ -58,6 +64,8 @@ mvn compile exec:java
 | `energy` | An energy to start at instead of a level. Above the potential on either side it is a wave coming in |
 | `fromRight` | `true` if that wave comes in from the right |
 | `packet` | Opens Wave Packet. Give `center` and `width`, or leave them out to have them chosen. `"mix": true` mixes the level with the next one |
+| `shape` | A smooth potential instead of `edges`, `levels` and `deltas`. Give `kind` and `values`, as in labs 23 to 26 |
+| `crystal` | Opens Bands. Give `period`, or leave it out to have it chosen |
 
 `edges` go from left to right. `levels` has the potential in each region, so it
 is one longer. `deltas` has the strength at each edge, as energy times length.
@@ -66,7 +74,7 @@ is one longer. `deltas` has the strength at each edge, as energy times length.
 
 `edu.cnu.mdi.schrodinger.model` has no Swing. In each region the solution is a
 sine, an exponential or a straight line, so it is exact, and it is joined at the
-edges. Nothing is put on a grid.
+edges.
 
 - **No level is missed.** The number of zeros of the solution at any energy is
   the number of levels below it. Each level is found by halving an interval on
@@ -84,6 +92,11 @@ edges. Nothing is put on a grid.
 - **Time is exact too.** A moving wave is a sum of exact states, each turning at its
   own rate, so there are no time steps. If the particle can escape, walls are put
   too far away for an echo to come back while you watch.
+- **Smooth potentials** are made of about 400 thin steps, with heights chosen so that
+  the error in an energy falls with the fourth power of their width. Everything
+  above then works for them as it is.
+- **Bands** come from carrying a solution exactly across one copy. With walls around
+  it there is one level in every gap, so no band is missed.
 
 At most 40 edges are allowed, and the first 30 levels are found.
 
@@ -96,7 +109,10 @@ mvn verify
 The solver is checked against textbook results and, for random potentials,
 against a separate grid method. Transmission is checked in the same two ways, and
 T + R = 1 without being assumed. Moving packets are checked against the formula
-for a free one, a separate grid method, and the transmission. Each lab is checked to do what its notes say.
+for a free one, a separate grid method, and the transmission. Smooth
+potentials are checked against the exact answers for a bowl, a molecule, a ramp and
+1/cosh², and bands against the formula for a row of deltas and the Mathieu equation.
+Each lab is checked to do what its notes say.
 
 The desktop check needs a display. It uses mouse events and saves screenshots
 in `target/`:

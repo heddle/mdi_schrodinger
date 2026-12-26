@@ -17,6 +17,7 @@ final class WellViewInfo extends Info {
                         + "from far away, in green with its imaginary part in gray. Scattering shows how much gets "
                         + "through, and Wave Packet lets it move.");
         section("Change the potential",
+                "Potential chooses steps, which you can drag, or a smooth shape with a few numbers to change.",
                 "In the top plot, drag an edge sideways or a flat stretch up and down.",
                 "In the tables, double-click a value to change it. Every edge can have a delta function of strength "
                         + "\u03b1, negative to attract.",
@@ -31,7 +32,8 @@ final class WellViewInfo extends Info {
                 "Only at certain energies does it die away on both sides, and those are the levels. That is why "
                         + "energy is quantized in a well.",
                 "Level n has n \u2212 1 zeros, not counting walls. The program uses this to be sure that it misses none.",
-                "The solution is exact in each region, joined at the edges. Nothing is approximated on a grid.",
+                "With steps, the solution is exact in each region and joined at the edges. A smooth potential is made of "
+                        + "some 400 thin steps, which gives its levels to about five figures.",
                 "Levels up to number " + Workbench.MOST_LEVELS + " are found.");
     }
 
@@ -42,7 +44,7 @@ final class WellViewInfo extends Info {
 
     @Override
     public String getPurpose() {
-        return "Solves the Schr\u00f6dinger equation in one dimension for wells, barriers, walls and delta functions, "
-                + "and shows how the shape of the potential decides the energies.";
+        return "Solves the Schr\u00f6dinger equation in one dimension for steps, delta functions and smooth "
+                + "potentials, and shows how the shape of the potential decides the energies.";
     }
 }

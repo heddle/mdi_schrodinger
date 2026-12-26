@@ -7,7 +7,8 @@ final class AveragesViewInfo extends Info {
         section("How to read it",
                 "Each number is the average of many measurements, each on a new particle in the level shown.",
                 "\u03c3x and \u03c3p say how widely the results would be spread.",
-                "The last rows give the probability of finding the particle in each region.",
+                "The last rows give the probability of finding the particle in each region, unless the "
+                        + "potential is smooth.",
                 "A trial energy that is not a level has no averages, because its \u03c8 cannot be scaled to a total "
                         + "probability of 1, or does not fit the walls.");
         section("The physics",

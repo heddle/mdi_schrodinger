@@ -73,7 +73,9 @@ public final class EdgeView extends BaseView {
         add(south, BorderLayout.SOUTH);
         plot.setDecorations(g -> {
             plot.horizontal(g, 0, new java.awt.Color(0xcbd5e0), 1, false);
-            plot.vertical(g, bench.potential().edge(bench.edge()), WavePlot.PURPLE, 1.5f, true);
+            if (!bench.potential().isSmooth()) {
+                plot.vertical(g, bench.potential().edge(bench.edge()), WavePlot.PURPLE, 1.5f, true);
+            }
         }, g -> { });
         addViewPopupTrigger(plot);
         edges.addActionListener(e -> {
@@ -89,6 +91,22 @@ public final class EdgeView extends BaseView {
         Potential v = bench.potential();
         Solution w = bench.solution();
         int i = bench.edge();
+        edges.setEnabled(!v.isSmooth());
+        if (v.isSmooth()) {
+            loading = true;
+            edges.setModel(new DefaultComboBoxModel<>(new String[] { "none" }));
+            loading = false;
+            for (JLabel[] row : values) {
+                for (JLabel value : row) {
+                    value.setText("\u2013");
+                }
+            }
+            plot.setTraces(List.of());
+            plot.setNames();
+            verdict.setText("<html><center>A smooth potential has no edges. \u03c8 and its slope match everywhere, "
+                    + "and the curvature changes smoothly too.</center></html>");
+            return;
+        }
         loading = true;
         try {
             List<String> places = new ArrayList<>();

@@ -2,6 +2,7 @@ package edu.cnu.mdi.schrodinger.view;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.UnaryOperator;
 
 import javax.swing.undo.AbstractUndoableEdit;
@@ -9,6 +10,7 @@ import javax.swing.undo.UndoManager;
 
 import edu.cnu.mdi.schrodinger.model.Beam;
 import edu.cnu.mdi.schrodinger.model.Potential;
+import edu.cnu.mdi.schrodinger.model.Shape;
 import edu.cnu.mdi.schrodinger.model.Solution;
 import edu.cnu.mdi.schrodinger.model.Solver;
 import edu.cnu.mdi.schrodinger.model.Start;
@@ -30,6 +32,8 @@ final class Workbench {
     /** A wave coming in from one side, or null if the energy is too low for that. */
     private Beam beam;
     private int edge;
+    /** The steps to go back to from a smooth shape. */
+    private Potential lastSteps = Study.lab(3).potential();
     private boolean density;
     /** What a drag started from, or null when nothing is being dragged. */
     private Study dragged;
@@ -102,7 +106,9 @@ final class Workbench {
     /** The top of the range of energies where scattering is interesting. There must be a side to come in from. */
     static double beamTop(Potential v) {
         double pull = v.deltas().stream().mapToDouble(Math::abs).max().orElse(0);
-        double scale = Math.max(Math.max(v.highest() - v.threshold(), 0.4 * (v.threshold() - v.lowest())),
+        // Nothing gets past a wall, however high a smooth potential climbs in front of it.
+        double over = v.isSmooth() && (v.leftWall() || v.rightWall()) ? 0 : v.highest() - v.threshold();
+        double scale = Math.max(Math.max(over, 0.4 * (v.threshold() - v.lowest())),
                 1.5 * pull * pull / (4 * v.kinetic()));
         if (v.span() > 0) {
             // The energy at which half a wavelength fits in, unless that is far off the scale.
@@ -211,11 +217,42 @@ final class Workbench {
         if (next.equals(before.potential())) {
             return;
         }
-        study = before.withPotential(next);
+        if (before.shape() == null) {
+            study = before.withPotential(next);
+        } else {
+            // Only the units and the mass can change this way. The shape has numbers of its own.
+            study = before.withShape(before.shape(), next.units(), next.mass());
+            if (study.potential().equals(before.potential())) {
+                throw new IllegalArgumentException("A smooth potential has no edges, steps or walls to change.");
+            }
+        }
         solve();
         if (dragged == null) {
             remember(name, before);
         }
+        changed();
+    }
+
+    /** Changes to a smooth shape, or back to the last steps if it is null. */
+    void reshape(String name, Shape shape) {
+        Study before = study;
+        if (Objects.equals(shape, before.shape())) {
+            return;
+        }
+        Potential v = before.potential();
+        Study next = shape == null ? before.withPotential(lastSteps) : before.withShape(shape, v.units(), v.mass());
+        if (before.shape() == null) {
+            lastSteps = v;
+        }
+        study = next;
+        solve();
+        remember(name, before);
+        changed();
+    }
+
+    /** Chooses how far apart copies of the potential are, or null to have it chosen. */
+    void repeatEvery(Double period) {
+        study = study.withCrystal(new Study.Crystal(period));
         changed();
     }
 

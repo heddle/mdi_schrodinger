@@ -51,6 +51,7 @@ public final class WellView extends BaseView {
     private AveragesView averagesView;
     private ScatteringView scatteringView;
     private PacketView packetView;
+    private BandsView bandsView;
 
     public WellView() {
         super(PropertyUtils.TITLE, "Potential and Wavefunction",
@@ -161,6 +162,12 @@ public final class WellView extends BaseView {
         return packetView;
     }
 
+    /** The view of energy bands. It follows this one. */
+    public BandsView createBandsView() {
+        bandsView = new BandsView(bench);
+        return bandsView;
+    }
+
     /** Opens a study and brings up the views that go with it. */
     void open(String name, Study study) {
         bench.open(name, study);
@@ -168,7 +175,9 @@ public final class WellView extends BaseView {
             scatteringView.showAll();
         }
         List<BaseView> wanted = new ArrayList<>();
-        if (study.packet() != null) {
+        if (study.crystal() != null) {
+            wanted.add(bandsView);
+        } else if (study.packet() != null) {
             wanted.add(packetView);
         } else if (bench.beam() != null) {
             wanted.add(scatteringView);

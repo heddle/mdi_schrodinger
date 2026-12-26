@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "title": "The harmonic oscillator",
+  "notes": "Nearly everything that is held in place shakes like this if it does not shake far. Go up through the levels: how far apart are they? Why is the lowest at ½ and not at 0? Look at σx σp in Averages. Then set the rim height to 4. Which levels notice the rim first?",
+  "units": "NATURAL",
+  "mass": 1.0,
+  "shape": {
+    "kind": "BOWL",
+    "values": [
+      1.0,
+      10.0
+    ]
+  },
+  "level": 1
+}

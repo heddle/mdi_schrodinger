@@ -6,6 +6,9 @@ import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.awt.Insets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 
 import javax.swing.BorderFactory;
@@ -24,6 +27,7 @@ import javax.swing.Scrollable;
 import javax.swing.table.AbstractTableModel;
 
 import edu.cnu.mdi.schrodinger.model.Potential;
+import edu.cnu.mdi.schrodinger.model.Shape;
 import edu.cnu.mdi.schrodinger.model.Units;
 
 /** The controls beside the plots: the potential in numbers, and the energy. */
@@ -35,6 +39,12 @@ final class EditPanel extends JPanel implements Scrollable {
     private final transient Workbench bench;
     final JComboBox<Units> units = new JComboBox<>(Units.values());
     final JTextField mass = new JTextField(6);
+    final JComboBox<Object> shape = new JComboBox<>();
+    private final JLabel formula = new JLabel();
+    private final JPanel[] numberRows = new JPanel[3];
+    private final JLabel[] numberNames = new JLabel[3];
+    final JTextField[] numbers = new JTextField[3];
+    private final List<JComponent> forSteps = new ArrayList<>();
     final JCheckBox leftWall = new JCheckBox("Wall at left");
     final JCheckBox rightWall = new JCheckBox("Wall at right");
     final JTable regions = new JTable(new RegionTable());
@@ -64,13 +74,24 @@ final class EditPanel extends JPanel implements Scrollable {
 
         put(pair(new JLabel("Units"), units));
         put(pair(new JLabel("Mass"), mass));
-        put(pair(leftWall, rightWall));
-        put(heading("Potential in each region"));
-        put(framed(regions, 5));
-        put(heading("Edges and delta functions"));
-        put(framed(edges, 4));
-        put(edgeUnits);
-        put(pair(addEdge, removeEdge));
+        shape.addItem("Steps");
+        for (Shape.Kind kind : Shape.Kind.values()) {
+            shape.addItem(kind);
+        }
+        put(pair(new JLabel("Potential"), shape));
+        put(formula);
+        for (int i = 0; i < numbers.length; i++) {
+            numbers[i] = new JTextField(6);
+            numberNames[i] = new JLabel();
+            numberRows[i] = pair(numberNames[i], numbers[i]);
+            put(numberRows[i]);
+        }
+        for (JComponent part : new JComponent[] { pair(leftWall, rightWall), heading("Potential in each region"),
+                framed(regions, 5), heading("Edges and delta functions"), framed(edges, 4), edgeUnits,
+                pair(addEdge, removeEdge) }) {
+            put(part);
+            forSteps.add(part);
+        }
         put(heading("Energy"));
         put(pair(energy, energyUnits));
         put(slider);
@@ -103,6 +124,22 @@ final class EditPanel extends JPanel implements Scrollable {
             double value = Scale.parse(mass.getText());
             edit("Change Mass", v -> v.withMass(value));
         });
+        shape.addActionListener(e -> {
+            if (!loading) {
+                Object chosen = shape.getSelectedItem();
+                reshape("Change Shape", () -> chosen instanceof Shape.Kind kind
+                        ? bench.study().shape() != null && bench.study().shape().kind() == kind ? bench.study().shape()
+                                : kind.example(bench.potential().units())
+                        : null);
+            }
+        });
+        for (int i = 0; i < numbers.length; i++) {
+            int which = i;
+            commit(numbers[i], () -> {
+                double value = Scale.parse(numbers[which].getText());
+                reshape("Change Shape", () -> bench.study().shape().with(which, value));
+            });
+        }
         leftWall.addActionListener(e -> walls());
         rightWall.addActionListener(e -> walls());
         addEdge.addActionListener(e -> addEdge());
@@ -195,6 +232,14 @@ final class EditPanel extends JPanel implements Scrollable {
         }
     }
 
+    private void reshape(String name, Supplier<Shape> next) {
+        try {
+            bench.reshape(name, next.get());
+        } catch (IllegalArgumentException e) {
+            refuse(e.getMessage());
+        }
+    }
+
     private void refuse(String reason) {
         update();
         problem.setText("<html><body style='width:170px'>" + reason.replace("&", "&amp;").replace("<", "&lt;")
@@ -245,6 +290,7 @@ final class EditPanel extends JPanel implements Scrollable {
         try {
             units.setSelectedItem(v.units());
             show(mass, Scale.plain(v.mass()));
+            showShape(v);
             leftWall.setSelected(v.leftWall());
             rightWall.setSelected(v.rightWall());
             leftWall.setEnabled(v.size() > 1 || !v.rightWall());
@@ -290,6 +336,34 @@ final class EditPanel extends JPanel implements Scrollable {
         } finally {
             loading = false;
         }
+    }
+
+    /** Shows the numbers of a smooth shape, or the tables for steps. */
+    private void showShape(Potential v) {
+        Shape now = bench.study().shape();
+        shape.setSelectedItem(now == null ? "Steps" : now.kind());
+        for (JComponent part : forSteps) {
+            part.setVisible(now == null);
+        }
+        formula.setVisible(now != null);
+        formula.setText(now == null ? "" : "<html><body style='width:170px'>" + now.kind().formula() + "</body></html>");
+        for (int i = 0; i < numbers.length; i++) {
+            boolean used = now != null && i < now.values().size();
+            numberRows[i].setVisible(used);
+            if (used) {
+                Shape.Parameter parameter = now.kind().parameters().get(i);
+                String energy = v.units().energy();
+                String unit = energy.isEmpty() ? "" : switch (parameter.meaning()) {
+                case ENERGY -> " (" + energy + ")";
+                case LENGTH -> " (" + v.units().length() + ")";
+                case SLOPE -> " (" + energy + "/" + v.units().length() + ")";
+                case COUNT -> "";
+                };
+                numberNames[i].setText(parameter.name() + unit);
+                show(numbers[i], Scale.plain(now.values().get(i)));
+            }
+        }
+        revalidate();
     }
 
     /** The potential in each region, from left to right. */

@@ -14,4 +14,6 @@ First version.
 - Scattering: waves from either side, transmission and reflection against energy
   with every resonance found, and zooming in on them.
 - Wave packets and mixes of two levels that move in time, forward and back.
-- 22 labs, and saving potentials as JSON.
+- Smooth potentials: harmonic, Morse, Gaussian, 1/cosh², double well, ramp, row.
+- Energy bands, gaps and effective masses of the potential repeated without end.
+- 29 labs, and saving potentials as JSON.

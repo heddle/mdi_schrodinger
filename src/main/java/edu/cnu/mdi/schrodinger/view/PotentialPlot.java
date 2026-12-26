@@ -13,6 +13,7 @@ import java.awt.geom.Path2D;
 import java.awt.geom.Rectangle2D;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.DoubleUnaryOperator;
 
 import javax.swing.SwingUtilities;
 
@@ -99,7 +100,7 @@ final class PotentialPlot extends WavePlot {
         Potential v = bench.potential();
         int nearest = -1;
         double best = REACH + 0.5;
-        for (int i = 0; i < v.size(); i++) {
+        for (int i = 0; i < v.size() && !v.isSmooth(); i++) {
             double away = Math.abs(screenX(v.edge(i)) - px);
             if (away < best) {
                 best = away;
@@ -113,7 +114,7 @@ final class PotentialPlot extends WavePlot {
             return new Hold(Grip.ENERGY, 0);
         }
         int region = v.regionAt(dataX(px));
-        if (v.level(region) != Double.POSITIVE_INFINITY && Math.abs(screenY(v.level(region)) - py) <= REACH) {
+        if (!v.isSmooth() && v.level(region) != Double.POSITIVE_INFINITY && Math.abs(screenY(v.level(region)) - py) <= REACH) {
             return new Hold(Grip.STEP, region);
         }
         int level = 0;
@@ -175,6 +176,11 @@ final class PotentialPlot extends WavePlot {
         List<double[]> points = new ArrayList<>();
         for (int region = 0; region <= v.size(); region++) {
             double level = Math.min(v.level(region), top);
+            if (v.isSmooth() && region > 0 && region < v.size()) {
+                // The middle of a thin step is where the curve it stands for goes through it.
+                points.add(new double[] { (v.edge(region - 1) + v.edge(region)) / 2, level });
+                continue;
+            }
             points.add(new double[] { region == 0 ? low : v.edge(region - 1), level });
             points.add(new double[] { region == v.size() ? high : v.edge(region), level });
         }
@@ -186,7 +192,10 @@ final class PotentialPlot extends WavePlot {
         Potential v = bench.potential();
         Rectangle frame = getActiveBounds();
         int bottom = frame.y + frame.height;
-        for (int region = 0; region <= v.size(); region++) {
+        if (v.isSmooth()) {
+            fill(g2, this, v, y -> screenY(y));
+        }
+        for (int region = 0; region <= v.size() && !v.isSmooth(); region++) {
             double[] ends = stretch(region);
             boolean wall = v.level(region) == Double.POSITIVE_INFINITY;
             double left = screenX(ends[0]);
@@ -211,6 +220,28 @@ final class PotentialPlot extends WavePlot {
         }
     }
 
+    /** Fills the space under a smooth potential, and behind its walls. */
+    static void fill(Graphics2D g2, WavePlot plot, Potential v, DoubleUnaryOperator height) {
+        Rectangle frame = plot.getActiveBounds();
+        Rectangle2D world = plot.getWorld();
+        int bottom = frame.y + frame.height;
+        double[][] line = outline(v, world.getMinX(), world.getMaxX(), Double.POSITIVE_INFINITY);
+        Path2D path = new Path2D.Double();
+        path.moveTo(frame.x, bottom);
+        for (int i = 0; i < line[0].length; i++) {
+            path.lineTo(plot.screenX(line[0][i]), line[1][i] == Double.POSITIVE_INFINITY ? frame.y
+                    : Math.max(frame.y - 10, height.applyAsDouble(line[1][i])));
+        }
+        path.lineTo(frame.x + frame.width, bottom);
+        path.closePath();
+        g2.setColor(new Color(0xe2e8f0));
+        g2.fill(path);
+        if (v.leftWall()) {
+            g2.setColor(new Color(0xa0aec0));
+            g2.fill(new Rectangle2D.Double(frame.x, frame.y, plot.screenX(v.edge(0)) - frame.x, frame.height));
+        }
+    }
+
     private void drawFront(Graphics2D g2) {
         Potential v = bench.potential();
         Rectangle frame = getActiveBounds();
@@ -227,7 +258,7 @@ final class PotentialPlot extends WavePlot {
 
         double largest = v.deltas().stream().mapToDouble(Math::abs).max().orElse(0);
         for (int i = 0; i < v.size(); i++) {
-            if (i == bench.edge()) {
+            if (i == bench.edge() && !v.isSmooth()) {
                 vertical(g2, v.edge(i), PURPLE, 1.5f, true);
             }
             double delta = v.delta(i);

@@ -25,6 +25,9 @@ public record Potential(Units units, double mass, boolean leftWall, boolean righ
 
     public static final int MAX_EDGES = 40;
 
+    /** With more edges than anyone can add, even with two far walls, the steps stand for something smooth. */
+    private static final int MOST_STEPS = 1000;
+
     /** Values beyond this are refused, which keeps the arithmetic safe. */
     public static final double LARGEST = 1e6;
 
@@ -34,8 +37,7 @@ public record Potential(Units units, double mass, boolean leftWall, boolean righ
     public Potential {
         Objects.requireNonNull(units, "units");
         int n = edges.size();
-        // Two more than anyone can add, for the far walls that a wave packet needs.
-        require(n >= 1 && n <= MAX_EDGES + 2, "There must be from 1 to " + MAX_EDGES + " edges.");
+        require(n >= 1 && n <= MOST_STEPS, "There are too few or too many edges.");
         require(levels.size() == n + 1, "There must be one more level than there are edges.");
         require(deltas.size() == n, "There must be as many deltas as edges.");
         require(!(leftWall && rightWall && n == 1), "Two walls need two edges.");
@@ -97,6 +99,11 @@ public record Potential(Units units, double mass, boolean leftWall, boolean righ
                 ? Double.POSITIVE_INFINITY : levels.get(region);
     }
 
+    /** Whether this is a {@link Shape} made of many thin steps, whose edges mean nothing. */
+    public boolean isSmooth() {
+        return size() > MAX_EDGES + 2;
+    }
+
     public boolean isWall(int edge) {
         return edge == 0 && leftWall || edge == size() - 1 && rightWall;
     }
@@ -144,11 +151,17 @@ public record Potential(Units units, double mass, boolean leftWall, boolean righ
 
     /** The region that contains x. An edge belongs to the region on its right. */
     public int regionAt(double x) {
-        int region = 0;
-        while (region < size() && x >= edge(region)) {
-            region++;
+        int low = 0;
+        int high = size();
+        while (low < high) {
+            int middle = (low + high) / 2;
+            if (x >= edge(middle)) {
+                low = middle + 1;
+            } else {
+                high = middle;
+            }
         }
-        return region;
+        return low;
     }
 
     public Potential mirrored() {

@@ -98,7 +98,7 @@ public final class AveragesView extends BaseView {
         lines.add(row("Uncertainty \u03c3p", Scale.number(a.sigmaK()) + momentum));
         lines.add(row("\u03c3x \u03c3p (never below 0.5 \u0127)", Scale.number(a.uncertaintyProduct()) + " \u0127"));
         lines.add(row("Where E < V", percent(a.forbidden())));
-        for (int region = 0; region <= v.size(); region++) {
+        for (int region = 0; region <= v.size() && !v.isSmooth(); region++) {
             if (v.level(region) != Double.POSITIVE_INFINITY) {
                 String where = region == 0 ? "x < " + Scale.plain(v.edge(0))
                         : region == v.size() ? "x > " + Scale.plain(v.edge(region - 1))
