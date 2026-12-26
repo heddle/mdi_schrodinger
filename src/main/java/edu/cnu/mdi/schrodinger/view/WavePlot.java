@@ -6,6 +6,8 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.awt.event.MouseWheelListener;
 import java.awt.geom.Line2D;
 import java.awt.geom.Path2D;
@@ -13,12 +15,17 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
+import javax.swing.SwingUtilities;
+
+import edu.cnu.mdi.graphics.style.LineStyle;
 import edu.cnu.mdi.graphics.style.SymbolType;
 import edu.cnu.mdi.splot.fit.CurveDrawingMethod;
+import edu.cnu.mdi.splot.pdata.ACurve;
 import edu.cnu.mdi.splot.pdata.Curve;
 import edu.cnu.mdi.splot.pdata.PlotData;
 import edu.cnu.mdi.splot.pdata.PlotDataException;
 import edu.cnu.mdi.splot.pdata.PlotDataType;
+import edu.cnu.mdi.splot.plot.Legend;
 import edu.cnu.mdi.splot.plot.PlotCanvas;
 import edu.cnu.mdi.splot.plot.PlotPanel;
 import edu.cnu.mdi.ui.fonts.Fonts;
@@ -42,7 +49,14 @@ class WavePlot extends PlotCanvas {
     record Trace(double[] x, double[] y, Color color, float width, boolean dashed) {
     }
 
+    private static final int MOST_NAMES = 3;
+
     private final transient Curve corners;
+    /** This program's own, because the one in the canvas cannot be told where to go. */
+    private final transient Legend legend = new Legend(this);
+    /** Where the user has dragged the legend to, or null. */
+    private java.awt.Point legendPlace;
+    private int named;
     private transient List<Trace> traces = List.of();
     private transient Consumer<Graphics2D> behind = g -> { };
     private transient Consumer<Graphics2D> front = g -> { };
@@ -55,6 +69,16 @@ class WavePlot extends PlotCanvas {
         corners.addAll(new double[] { 0, 1 }, new double[] { 0, 1 });
         getParameters().setLegendDrawing(false)
                 .setTitleFont(Fonts.tinyFont).setAxesFont(Fonts.mediumFont);
+        // Its curve only holds the axes open, so it has no place in a legend.
+        corners.setVisible(false);
+        getParameters().setLegendFont(Fonts.mediumFont).setLegendLineLength(30);
+        for (int i = 1; i <= MOST_NAMES; i++) {
+            getPlotData().getCurve(i).setVisible(false);
+            getPlotData().getCurve(i).getStyle().setSymbolType(SymbolType.NOSYMBOL);
+        }
+        LegendDragger dragger = new LegendDragger();
+        addMouseListener(dragger);
+        addMouseMotionListener(dragger);
         // Zooming one plot would put it out of line with the others.
         for (MouseWheelListener listener : getMouseWheelListeners()) {
             removeMouseWheelListener(listener);
@@ -63,7 +87,7 @@ class WavePlot extends PlotCanvas {
 
     private static PlotData data() {
         try {
-            return new PlotData(PlotDataType.XYXY, new String[] { "Corners" }, null);
+            return new PlotData(PlotDataType.XYXY, new String[] { "Corners", "Name 1", "Name 2", "Name 3" }, null);
         } catch (PlotDataException e) {
             throw new IllegalStateException("The plot could not be set up", e);
         }
@@ -104,6 +128,120 @@ class WavePlot extends PlotCanvas {
         repaint();
     }
 
+    /** Names the first lines in a legend, which keeps to the emptiest corner until it is dragged. */
+    void setNames(String... names) {
+        named = Math.min(MOST_NAMES, Math.min(names.length, traces.size()));
+        for (int i = 0; i < MOST_NAMES; i++) {
+            ACurve curve = getPlotData().getCurve(i + 1);
+            curve.setVisible(i < named);
+            if (i < named) {
+                Trace trace = traces.get(i);
+                curve.setName(names[i]);
+                curve.setCurveDrawingMethod(CurveDrawingMethod.CONNECT);
+                curve.getStyle().setLineColor(trace.color());
+                curve.getStyle().setLineWidth(trace.width());
+                curve.getStyle().setLineStyle(trace.dashed() ? LineStyle.DASH : LineStyle.SOLID);
+            }
+        }
+        repaint();
+    }
+
+    /** The names in the legend. */
+    List<String> names() {
+        return getPlotData().getVisibleCurves().stream().map(ACurve::name).toList();
+    }
+
+    Rectangle legendBounds() {
+        return new Rectangle(legend.x, legend.y, legend.width, legend.height);
+    }
+
+    private void drawLegend(Graphics2D g2) {
+        if (named == 0) {
+            return;
+        }
+        // Drawing it is what works out its size, so it is first drawn where nothing shows.
+        Graphics2D nowhere = (Graphics2D) g2.create(0, 0, 0, 0);
+        legend.draw(nowhere);
+        nowhere.dispose();
+        place(legendPlace != null ? legendPlace : emptiestCorner());
+        g2.setStroke(stroke(1, false));
+        legend.draw(g2);
+    }
+
+    /** Puts the legend as near to a place as it can be without leaving the frame. */
+    private void place(java.awt.Point to) {
+        Rectangle frame = getActiveBounds();
+        legend.x = Math.max(frame.x + 1, Math.min(frame.x + frame.width - legend.width - 1, to.x));
+        legend.y = Math.max(frame.y + 1, Math.min(frame.y + frame.height - legend.height - 1, to.y));
+    }
+
+    /** The corner where the legend would hide least of the lines. */
+    private java.awt.Point emptiestCorner() {
+        Rectangle frame = getActiveBounds();
+        int gap = 10;
+        java.awt.Point best = null;
+        double least = Double.POSITIVE_INFINITY;
+        for (int corner = 0; corner < 4; corner++) {
+            int x = corner % 2 == 0 ? frame.x + gap : frame.x + frame.width - legend.width - gap;
+            int y = corner < 2 ? frame.y + gap : frame.y + frame.height - legend.height - gap;
+            double hidden = 0;
+            for (Trace trace : traces) {
+                hidden += hidden(trace, new Rectangle(x - 4, y - 4, legend.width + 8, legend.height + 8));
+            }
+            if (hidden < least) {
+                least = hidden;
+                best = new java.awt.Point(x, y);
+            }
+        }
+        return best;
+    }
+
+    /** How many columns of pixels in a box a line passes through. */
+    private int hidden(Trace trace, Rectangle box) {
+        int count = 0;
+        int i = 0;
+        for (int sx = box.x; sx <= box.x + box.width; sx++) {
+            double x = dataX(sx);
+            while (i < trace.x().length - 2 && trace.x()[i + 1] < x) {
+                i++;
+            }
+            double width = trace.x()[i + 1] - trace.x()[i];
+            double y = width == 0 ? trace.y()[i]
+                    : trace.y()[i] + (trace.y()[i + 1] - trace.y()[i]) * (x - trace.x()[i]) / width;
+            double sy = screenY(y);
+            if (sy >= box.y && sy <= box.y + box.height) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    /** Moves the legend with the mouse. */
+    private final class LegendDragger extends MouseAdapter {
+
+        private java.awt.Point grip;
+
+        @Override
+        public void mousePressed(MouseEvent e) {
+            grip = named > 0 && SwingUtilities.isLeftMouseButton(e) && legendBounds().contains(e.getPoint())
+                    ? new java.awt.Point(e.getX() - legend.x, e.getY() - legend.y) : null;
+        }
+
+        @Override
+        public void mouseDragged(MouseEvent e) {
+            if (grip != null) {
+                place(new java.awt.Point(e.getX() - grip.x, e.getY() - grip.y));
+                legendPlace = legend.getLocation();
+                repaint();
+            }
+        }
+
+        @Override
+        public void mouseReleased(MouseEvent e) {
+            grip = null;
+        }
+    }
+
     List<Trace> traces() {
         return traces;
     }
@@ -132,6 +270,7 @@ class WavePlot extends PlotCanvas {
                 draw(g2, trace);
             }
             front.accept(g2);
+            drawLegend(g2);
         } finally {
             g2.dispose();
         }

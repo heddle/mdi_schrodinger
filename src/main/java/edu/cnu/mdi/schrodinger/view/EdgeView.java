@@ -125,14 +125,22 @@ public final class EdgeView extends BaseView {
             top = Math.max(top, value);
             most = Math.max(most, Math.abs(value));
         }
-        // The straight lines go on past the edge, to show whether they are the same line.
-        traces.add(line(x, y, before, low, high, WavePlot.GREEN));
-        traces.add(line(x, y, after, low, high, WavePlot.ORANGE));
+        // The straight lines go on past the edge. If they are the same line, only one is drawn.
+        boolean same = Math.abs(after - before) <= 1e-6 * Math.max(Math.abs(before), Math.abs(after));
         traces.add(new WavePlot.Trace(psi[0], psi[1], WavePlot.BLUE, 2.5f, false));
+        traces.add(line(x, y, before, low, high, WavePlot.GREEN));
+        if (!same) {
+            traces.add(line(x, y, after, low, high, WavePlot.ORANGE));
+        }
         double room = Math.max(0.15 * (top - least), 1e-3 * Math.max(most, 1e-6));
         plot.getParameters().setXLabel(v.units().length().isEmpty() ? "x" : "x (" + v.units().length() + ")");
         plot.setScales(across, Scale.around(least - room, top + room, 5));
         plot.setTraces(traces);
+        if (same) {
+            plot.setNames("\u03c8", "Slope, same on both sides");
+        } else {
+            plot.setNames("\u03c8", "Slope just left", "Slope just right");
+        }
     }
 
     private static WavePlot.Trace line(double x, double y, double slope, double low, double high,

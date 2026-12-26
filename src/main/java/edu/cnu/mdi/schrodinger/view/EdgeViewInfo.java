@@ -8,7 +8,8 @@ final class EdgeViewInfo extends Info {
                 "Choose an edge from the list, click it in the top plot of the main view, or pick its row in the "
                         + "table there.",
                 "The blue curve is \u03c8 close to the edge. The green dashed line has its slope just left of the edge, "
-                        + "and the orange one its slope just right. If only one line shows, the slopes match.");
+                        + "and the orange one its slope just right. If the slopes match, there is only one line.",
+                "Drag the legend if it is in the way.");
         section("What has to match",
                 "\u03c8 is always continuous. A jump would need infinite kinetic energy.",
                 "At a finite step the slope is continuous too. Only the curvature jumps, because it is proportional to "

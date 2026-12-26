@@ -57,6 +57,9 @@ public final class DesktopSmoke {
             Study lab = Study.lab(i);
             edt(() -> bench.open("Open Lab", lab));
             screenshot("lab-" + i);
+            check(edge.plot.names().size() == (i == 1 || i == 5 || i == 6 || i == 7 || i == 9 ? 3 : 2),
+                    "legend of lab " + i + " " + edge.plot.names());
+            check(edge.plot.getActiveBounds().contains(edge.plot.legendBounds()), "legend in frame");
             check(averages.rows.getRowCount() > 0 == lab.level() > 0, "averages of lab " + i);
         }
         edt(() -> {
@@ -96,6 +99,10 @@ public final class DesktopSmoke {
         check(view.controls().problem.getText().contains("not a number"), "a reason is given");
         screenshot("edited");
 
+        java.awt.Rectangle legend = edge.plot.legendBounds();
+        drag(edge.plot, legend.x + 5, legend.y + 5, 40, 30);
+        screenshot("legend-dragged");
+        check(!edge.plot.legendBounds().equals(legend), "the legend moved");
         for (Info info : new Info[] { new WellViewInfo(), new EdgeViewInfo(), new AveragesViewInfo() }) {
             check(info.getAsHTML().length() > 500, "information");
         }
