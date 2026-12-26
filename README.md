@@ -12,7 +12,24 @@ delta functions, and shows why the energies come out as they do. Built on
 
 ![The energy bands of a comb of delta functions](docs/bands.png)
 
-## Run it
+## Run the prebuilt download
+
+[Download the latest runnable ZIP](https://github.com/heddle/mdi_schrodinger/releases/latest/download/mdi_schrodinger-runnable.zip) · [Release notes](https://github.com/heddle/mdi_schrodinger/releases/latest).
+
+With Java 17 or newer installed, extract the entire ZIP, open a terminal in the
+extracted folder, and run:
+
+```bash
+java -jar mdi_schrodinger.jar
+```
+
+Keep the bundled `lib` folder next to the JAR. No Maven build is required.
+
+Before publication, the release workflow smoke-tests the runnable ZIP on Linux,
+Windows, Intel macOS, and Apple Silicon macOS with Java 17, launching it without
+Maven.
+
+## Build from source
 
 You need Java 17 or later and Maven.
 
@@ -121,6 +138,26 @@ in `target/`:
 mvn test-compile exec:java -Dexec.mainClass=edu.cnu.mdi.schrodinger.view.DesktopSmoke -Dexec.classpathScope=test
 ```
 
+## Release
+
+Set the version in `pom.xml`, date the entry in `CHANGELOG.md`, and push a tag
+such as `v0.1.0`. The **Publish release** workflow builds the ZIP, checks it on all
+four desktops and then publishes it. Run the workflow by hand without a tag to
+rehearse. To build and check the ZIP on your own computer:
+
+```bash
+bash scripts/build-runnable.sh
+```
+
+```bash
+bash scripts/smoke-test-zip.sh target/mdi_schrodinger-0.1.0-runnable.zip
+```
+
+The check in `scripts/ReleaseDesktopSmoke.java` counts 29 labs and uses labs 3, 17
+and 27, so update it when labs are added or changed.
+
 ## License
 
-[MIT](LICENSE). Copyright 2026 David Heddle.
+[MIT](LICENSE). Copyright 2026 David Heddle. The ZIP includes the licenses of the
+libraries it bundles. Those that the libraries do not carry themselves are in
+`docs/runtime-licenses`, so update them when dependencies change.

@@ -2,7 +2,9 @@
 
 ## [Unreleased]
 
-First version.
+## [0.1.0] - 2026-12-26
+
+First release, with a runnable download.
 
 - Exact bound states of potentials that are constant in pieces, with infinite
   walls and delta functions.
