@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "title": "A box",
+  "notes": "An electron in a box 1 nm wide, with walls it cannot enter. Press Higher to go up through the levels. How many times does ψ cross zero at level n, and how do the energies grow with n? Then drag the right wall out to 2 nm: what happens to every energy?",
+  "units": "ELECTRON",
+  "mass": 1.0,
+  "leftWall": true,
+  "rightWall": true,
+  "edges": [
+    0.0,
+    1.0
+  ],
+  "levels": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "deltas": [
+    0.0,
+    0.0
+  ],
+  "level": 1
+}

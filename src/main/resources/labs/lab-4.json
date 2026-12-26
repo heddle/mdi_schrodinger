@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "title": "What has to match",
+  "notes": "At a step, both ψ and its slope match, though the curvature changes. Choose each edge in At an Edge and check. Then tick Wall at right: at an infinite wall, ψ has to be zero, and the slope stops dead. Why is that the one place where the slope need not match?",
+  "units": "ELECTRON",
+  "mass": 1.0,
+  "leftWall": false,
+  "rightWall": false,
+  "edges": [
+    -0.5,
+    0.2,
+    0.7
+  ],
+  "levels": [
+    8.0,
+    0.0,
+    3.0,
+    8.0
+  ],
+  "deltas": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "level": 2
+}

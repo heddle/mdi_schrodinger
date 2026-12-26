@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "title": "A step in a box",
+  "notes": "The floor of the right half is higher. At a level above the step, where does ψ wiggle faster, and where is it taller? A classical particle spends more time where it is slow. Now try level 6, where both sides are about as tall: where does the step meet the wave? At level 1 the energy is below the step. What is ψ like there?",
+  "units": "ELECTRON",
+  "mass": 1.0,
+  "leftWall": true,
+  "rightWall": true,
+  "edges": [
+    0.0,
+    1.0,
+    2.0
+  ],
+  "levels": [
+    0.0,
+    0.0,
+    2.0,
+    0.0
+  ],
+  "deltas": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "level": 5
+}

@@ -1,0 +1,163 @@
+package edu.cnu.mdi.schrodinger.model;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.IOException;
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+
+/** Checks saved files, and that each lab does what its notes say. */
+class StudyTest {
+
+    private static List<Double> levels(Potential v) {
+        return Solver.energies(v, 30);
+    }
+
+    private static Wave state(Potential v, int level) {
+        return Solver.state(v, level - 1, levels(v).get(level - 1));
+    }
+
+    @Test
+    void everyLabSurvivesSaving() throws IOException {
+        for (int i = 1; i <= Study.LABS; i++) {
+            Study lab = Study.lab(i);
+            assertEquals(lab, Study.fromJson(lab.toJson()));
+            assertTrue(!lab.title().isBlank() && !lab.notes().isBlank());
+            assertTrue(lab.level() <= levels(lab.potential()).size());
+        }
+    }
+
+    @Test
+    void badFilesAreRefusedWithAReason() {
+        String good = Study.lab(4).toJson();
+        for (String bad : new String[] { "", "[]", "{", "{}", good.replace("\"version\": 1", "\"version\": 2"),
+                good.replace("-0.5", "0.5"), good.replace("0.7", "null"), good.replace("\"mass\": 1.0", "\"mass\": 0"),
+                good.replace("\"edges\"", "\"corners\""), good.replace("3.0", "1e99"),
+                good.replace("\"level\": 2", "\"level\": -2") }) {
+            IOException e = assertThrows(IOException.class, () -> Study.fromJson(bad), bad);
+            assertTrue(e.getMessage() != null && !e.getMessage().isBlank());
+        }
+    }
+
+    @Test
+    void edgesCanBeAddedAndRemoved() {
+        Potential v = Study.lab(4).potential();
+        Potential more = v.withNewEdge(0.0);
+        assertEquals(List.of(-0.5, 0.0, 0.2, 0.7), more.edges());
+        assertEquals(List.of(8.0, 0.0, 0.0, 3.0, 8.0), more.levels());
+        assertEquals(levels(v).get(0), levels(more).get(0), 1e-12);
+        assertEquals(v, more.withoutEdge(1));
+        assertEquals(List.of(8.0, 0.0, 8.0), v.withoutEdge(1).levels());
+        assertThrows(IllegalArgumentException.class, () -> Study.lab(1).potential().withNewEdge(-1));
+    }
+
+    @Test
+    void lab1WideningTheBoxDividesEveryEnergyByFour() {
+        Potential box = Study.lab(1).potential();
+        Potential wide = box.withEdge(1, 2);
+        for (int n = 0; n < 10; n++) {
+            assertEquals(levels(box).get(n) / 4, levels(wide).get(n), 1e-10);
+        }
+    }
+
+    @Test
+    void lab2StartsOffALevel() {
+        Study lab = Study.lab(2);
+        assertEquals(0, lab.level());
+        assertEquals(4, levels(lab.potential()).size());
+        assertTrue(levels(lab.potential()).stream().allMatch(e -> Math.abs(e - lab.energy()) > 0.05));
+    }
+
+    @Test
+    void lab3HigherLevelsLeakMore() {
+        Potential well = Study.lab(3).potential();
+        double last = 0;
+        for (int n = 1; n <= 4; n++) {
+            double leak = state(well, n).averages().forbidden();
+            assertTrue(leak > last);
+            last = leak;
+        }
+        assertTrue(levels(well).get(0) < levels(Study.lab(1).potential()).get(0));
+    }
+
+    @Test
+    void lab4SlopesMatchExceptAtAWall() {
+        Potential v = Study.lab(4).potential();
+        Wave open = state(v, 2);
+        for (int i = 0; i < 3; i++) {
+            assertEquals(open.slopeBefore(i), open.slopeAfter(i), 1e-9);
+        }
+        Wave walled = state(v.withWalls(false, true), 2);
+        assertEquals(0, walled.atEdge(2), 1e-9);
+        assertTrue(Math.abs(walled.slopeBefore(2)) > 0.5);
+        assertEquals(0, walled.slopeAfter(2));
+    }
+
+    @Test
+    void lab5TwiceTheDeltaBindsFourTimesAsDeep() {
+        Potential weak = Study.lab(5).potential();
+        Potential strong = weak.withDelta(0, -0.6);
+        assertEquals(1, levels(weak).size());
+        assertEquals(4 * levels(weak).get(0), levels(strong).get(0), 1e-10);
+        assertEquals(state(weak, 1).averages().sigmaX() / 2, state(strong, 1).averages().sigmaX(), 1e-9);
+    }
+
+    @Test
+    void lab6TheOddStateNeedsRoom() {
+        Potential two = Study.lab(6).potential();
+        double single = levels(Study.lab(5).potential()).get(0);
+        assertTrue(levels(two).get(0) < single && levels(two).get(1) > single);
+        assertEquals(1, levels(two.withEdge(0, 0.25 - 0.253)).size());
+        assertEquals(2, levels(two.withEdge(0, 0.25 - 0.255)).size());
+    }
+
+    @Test
+    void lab7EverySecondLevelStays() {
+        Potential box = Study.lab(1).potential();
+        Potential split = Study.lab(7).potential();
+        assertEquals(levels(box).get(1), levels(split).get(1), 1e-9);
+        assertTrue(levels(split).get(0) > levels(box).get(0) + 0.1);
+        List<Double> strong = levels(split.withDelta(1, 1000));
+        assertTrue(strong.get(1) - strong.get(0) < 0.01 && strong.get(2) - strong.get(1) > 1);
+    }
+
+    @Test
+    void lab8AWiderBarrierShrinksTheGap() {
+        Potential near = Study.lab(8).potential();
+        Potential far = new Potential(near.units(), 1, false, false, List.of(-1.1, -0.3, 0.3, 1.1), near.levels(),
+                near.deltas());
+        assertTrue(levels(near).get(2) - levels(near).get(1) > 5 * (levels(near).get(1) - levels(near).get(0)));
+        assertTrue(levels(far).get(1) - levels(far).get(0) < (levels(near).get(1) - levels(near).get(0)) / 3);
+    }
+
+    @Test
+    void lab9TheWaveIsTallerWhereItIsSlow() {
+        Study lab = Study.lab(9);
+        assertEquals(5, lab.level());
+        assertTrue(levels(lab.potential()).get(4) > 2);
+        assertTrue(rightOverLeft(state(lab.potential(), 5)) > 1.4);
+        assertEquals(1, rightOverLeft(state(lab.potential(), 6)), 0.02);
+        assertTrue(levels(lab.potential()).get(0) < 2);
+    }
+
+    /** How much taller the wave is in the right half of lab 9. */
+    private static double rightOverLeft(Wave wave) {
+        double[] most = new double[2];
+        for (double x = 0; x < 2; x += 0.001) {
+            int side = x < 1 ? 0 : 1;
+            most[side] = Math.max(most[side], Math.abs(wave.at(x)));
+        }
+        return most[1] / most[0];
+    }
+
+    @Test
+    void lab10LevelsComeInSixes() {
+        List<Double> e = levels(Study.lab(10).potential());
+        assertTrue(e.size() >= 6);
+        double next = e.size() > 6 ? e.get(6) : 8;
+        assertTrue(next - e.get(5) > e.get(5) - e.get(0), e.toString());
+    }
+}

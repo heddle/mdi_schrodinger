@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "title": "Two delta functions",
+  "notes": "A simple molecule: one electron shared by two attractive centers. The even state is below the level of a single one, and the odd state is above it. Drag the edges closer together. At a separation of 0.254 nm, the odd state is no longer bound. Can you show why it is ħ²/(m|α|)?",
+  "units": "ELECTRON",
+  "mass": 1.0,
+  "leftWall": false,
+  "rightWall": false,
+  "edges": [
+    -0.25,
+    0.25
+  ],
+  "levels": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "deltas": [
+    -0.3,
+    -0.3
+  ],
+  "level": 1
+}

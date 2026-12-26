@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "title": "From levels to bands",
+  "notes": "Six wells in a row, as in a tiny crystal. Each level of a single well becomes six, one for each well. In a real crystal there are so many that they fill whole bands, with gaps between. Go up through the first six: how does ψ change from well to well? Make the barriers thinner, or lower, and watch the band widen.",
+  "units": "ELECTRON",
+  "mass": 1.0,
+  "leftWall": false,
+  "rightWall": false,
+  "edges": [
+    -1.65,
+    -1.35,
+    -1.05,
+    -0.75,
+    -0.45,
+    -0.15,
+    0.15,
+    0.45,
+    0.75,
+    1.05,
+    1.35,
+    1.65
+  ],
+  "levels": [
+    8.0,
+    0.0,
+    8.0,
+    0.0,
+    8.0,
+    0.0,
+    8.0,
+    0.0,
+    8.0,
+    0.0,
+    8.0,
+    0.0,
+    8.0
+  ],
+  "deltas": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ],
+  "level": 1
+}

@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "title": "Finding a level by hand",
+  "notes": "The orange line is an energy you choose, and ψ solves the equation at that energy. It always dies away on the left, but on the right it runs away. Drag the orange line up and down. Where ψ changes from running up to running down, there is an energy at which it does neither. How many can you find? Press Nearest level to check.",
+  "units": "ELECTRON",
+  "mass": 1.0,
+  "leftWall": false,
+  "rightWall": false,
+  "edges": [
+    -0.5,
+    0.5
+  ],
+  "levels": [
+    5.0,
+    0.0,
+    5.0
+  ],
+  "deltas": [
+    0.0,
+    0.0
+  ],
+  "energy": 1.0
+}

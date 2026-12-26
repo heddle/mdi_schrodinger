@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "title": "A kink at a delta function",
+  "notes": "The potential is an infinitely narrow and deep well. It holds just one bound state, however weak it is, and ψ has a kink there. The slope jumps by 2mα/ħ² times ψ. Make α twice as strong, −0.6: what happens to the energy and to the width of ψ?",
+  "units": "ELECTRON",
+  "mass": 1.0,
+  "leftWall": false,
+  "rightWall": false,
+  "edges": [
+    0.0
+  ],
+  "levels": [
+    0.0,
+    0.0
+  ],
+  "deltas": [
+    -0.3
+  ],
+  "level": 1
+}
